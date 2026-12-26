@@ -9,8 +9,8 @@ import { useDesktopBridge } from '@/components/desktop/DesktopProvider'
 import { useLocalModelKeys } from '@/components/desktop/useLocalThreads'
 import { useByokModels } from '@/components/providers/useByokModels'
 import { ConnectProviderDialog } from '@/features/settings/components/ConnectProviderDialog'
-import { OPENCODE_SUBSCRIPTION_OPTION } from '@/features/settings/components/OpenCodeSubscriptionPanel'
-import { subscriptionLogo, subscriptionRequest, type SubscriptionAvailability } from '@/features/settings/components/subscription-connection-client'
+import { useProviderOptions } from '@/features/settings/components/use-provider-options'
+import { subscriptionLogo } from '@/features/settings/components/subscription-connection-client'
 import styles from './story.module.css'
 
 /** The story's "connect your AI" answer: subscriptions, API keys and, on Overlay Desktop, keys kept on this computer. */
@@ -41,30 +41,18 @@ export function StoryProviders({ workspaceId, workspaceName, onAnswer }: {
 }) {
   const desktop = useDesktopBridge()
   const { connections, refresh, error: connectionsError } = useByokModels()
-  const [availability, setAvailability] = useState<SubscriptionAvailability | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
   const [more, setMore] = useState(false)
   const [local, setLocal] = useState(false)
   const [localNames, setLocalNames] = useState<string[]>([])
   const [selected, setSelected] = useState<string | null>(null)
-  useEffect(() => {
-    const abort = new AbortController()
-    void subscriptionRequest<SubscriptionAvailability>(undefined, { workspaceId, signal: abort.signal })
-      .then(setAvailability, () => { if (!abort.signal.aborted) setFailed(true) })
-    return () => abort.abort()
-  }, [workspaceId, attempt])
-
   const connected = connections.filter((item) => item.status === 'active' && !item.isDefault)
-  const offered = [...(availability?.available ? availability.providers.filter((provider) => provider.enabled) : []), OPENCODE_SUBSCRIPTION_OPTION]
-    .filter((provider) => !connected.some((item) => item.providerId === `subscription:${provider.id}`))
-  const unavailable = failed || availability?.available === false
+  const { options: offered, checking, unavailable, retry } = useProviderOptions(workspaceId, connected)
   const names = [...connected.map((item) => item.displayName), ...localNames]
   return <div className="flex flex-col gap-3">
     <div className={styles.list}>
       {connected.map((item) => <StoryRow key={item._id} title={item.displayName} icon={<ProviderLogo provider={subscriptionLogo(item.providerId)} size={16} />} end={<StoryDone>Connected</StoryDone>} />)}
-      {!availability && !failed ? <StoryRow title="Checking which plans you can connect" icon={<Loader2 size={15} className="animate-spin" />} /> : null}
-      {availability || failed ? offered.slice(0, more ? offered.length : 3).map((provider) => <StoryRow key={provider.id} title={provider.label} detail={provider.description}
+      {checking ? <StoryRow title="Checking which plans you can connect" icon={<Loader2 size={15} className="animate-spin" />} /> : null}
+      {!checking ? offered.slice(0, more ? offered.length : 3).map((provider) => <StoryRow key={provider.id} title={provider.label} detail={provider.description}
         icon={<ProviderLogo provider={subscriptionLogo(provider.id)} size={16} />}
         end={<Button variant="outline" size="xs" aria-label={`Connect ${provider.label}`} onClick={() => setSelected(provider.id)}>Connect</Button>} />) : null}
       {offered.length > 3 ? <Button variant="ghost" size="sm" className="w-full rounded-none font-normal text-muted-foreground" onClick={() => setMore(!more)}>
@@ -76,7 +64,7 @@ export function StoryProviders({ workspaceId, workspaceName, onAnswer }: {
         end={<Button variant="outline" size="xs" aria-expanded={local} onClick={() => setLocal(!local)}>{local ? 'Hide' : 'Choose'}</Button>} /> : null}
     </div>
     {local ? <LocalKeys onAdded={(name) => setLocalNames((current) => [...new Set([...current, name])])} /> : null}
-    {unavailable ? <p role="status" className="text-xs text-muted-foreground">Signing in with a plan isn’t available right now. You can add an API key instead. <Button variant="link" size="xs" onClick={() => { setFailed(false); setAvailability(null); setAttempt((value) => value + 1) }}>Try again</Button></p> : null}
+    {unavailable ? <p role="status" className="text-xs text-muted-foreground">Signing in with a plan isn’t available right now. You can add an API key instead. <Button variant="link" size="xs" onClick={retry}>Try again</Button></p> : null}
     {connectionsError ? <p role="alert" className="text-xs text-destructive">{connectionsError}</p> : null}
     <div className="flex items-center gap-2">
       {names.length ? <Button variant="primary" size="sm" onClick={() => onAnswer(names)}>Continue</Button>

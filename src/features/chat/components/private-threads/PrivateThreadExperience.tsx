@@ -376,7 +376,7 @@ function PrivateThreadView({ bridge, owner, paged, agent, initial, agentPanel, p
               </div>
             </div>
           </div>
-          {!model.loading && !model.resolved
+          {!model.loading && !model.resolved && !agentPanel.blocked
             ? <AddKeyNotice text={`${agent.name} uses ${model.modelName}. ${model.notice}`} />
             : null}
           <ChatComposer
@@ -386,8 +386,8 @@ function PrivateThreadView({ bridge, owner, paged, agent, initial, agentPanel, p
             attachments={composer.attachments}
             runtime={{
               followUp: !running && status === 'ready' ? completedReply(messages.at(-1)) : undefined,
-              composerNotice: null, isSendBlocked: !turnSettings, isActiveLoading: running, isTemporaryChat: false,
-              blockedComposerContent: null, afterComposerContent: footer,
+              composerNotice: null, isSendBlocked: !turnSettings || Boolean(agentPanel.blocked), isActiveLoading: running, isTemporaryChat: false,
+              blockedComposerContent: agentPanel.blocked ?? null, afterComposerContent: footer,
             }}
             inputState={{
               replyContext: null, setReplyContext: NOOP, textareaRef, input, inputRevision,

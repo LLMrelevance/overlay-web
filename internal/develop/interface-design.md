@@ -80,10 +80,13 @@ first line level with the floating buttons (`PANEL_TITLE_PAGE`, `PANEL_TITLE`), 
 - Header actions that belong together share one glass bubble, level with the panel's title. A lone action is a round glass button.
 - A thread row's highlight starts at its title and holds the pull request, archive and status symbols, all 14px. Collapsing an agent moves the highlight to the agent in the same frame.
 - Unread dots are one color for agents and chats.
+- A thread's hover card opens only when the pointer rests on its row, never by itself.
+- A choice between views (List, Tiles) is plain round buttons in one glass bubble, the selected one shaded. It is not a segmented control inside a bubble.
+- Chat counts cover only the chats the list shows, so agent-thread replies never count as direct messages.
 
 ## Cards inside a reply
 
-Email drafts, connection requests, question cards and approvals are soft groups: `--soft-group` fill, 22px radius, no border, pill buttons. The draft's subject is its title and is never repeated below. Expand shows only when the draft is taller than the card. In the question popup (`NeedsYouCard`), everything under the agent's name starts at the name, never at the card's edge.
+Email drafts, connection requests, question cards and approvals are soft groups: `--soft-group` fill, 22px radius, no border, pill buttons. The draft's subject is its title and is never repeated below. A draft never scrolls inside its card: a long one folds with a fade and "Show more", so the thread always scrolls over it. In the question popup (`NeedsYouCard`), everything under the agent's name starts at the name, never at the card's edge.
 
 ## Double-sidebar shell
 

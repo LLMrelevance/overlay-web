@@ -16,6 +16,8 @@ import { AgentThreadRouteSkeleton } from '@/features/chat/components/ChatSkeleto
 import { HandoffCount, ThreadHandoffs, type ThreadSubagent } from '@/features/chat/components/ThreadHandoffs'
 import { NewAgentDialog, replaceThreadAddress } from './AgentConversationWorkspace.lazy'
 import { KeepAgentDialog } from './KeepAgentDialog'
+import { AgentNeedsModelNotice } from './AgentNeedsModel'
+import { useAgentNeedsModel } from '@/hooks/use-agent-needs-model'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { ChatFilesProvider, useChatFilesHost, type ChatFilesHost } from '@overlay/chat-react'
 import {
@@ -344,6 +346,7 @@ function AgentConversationWorkspaceContent() {
     workspaceId: activeWorkspaceId, agentId, conversationId, directory,
   })
   const requestedAgent = directory?.find((agent) => agent.id === agentId) ?? null
+  const needsModel = useAgentNeedsModel(requestedAgent)
   const [keeping, setKeeping] = useState<ThreadSubagent | null>(null)
   const requestedScope = requestedAgentScope(requestedAgent, viewerPrincipalId)
   useAgentThreadCreation(activeWorkspaceId, requestedAgent, scope, requestedThreadId)
@@ -471,6 +474,7 @@ function AgentConversationWorkspaceContent() {
     agent: threadAgentIdentity(requestedAgent, sidebarEditor),
     panelOpen: panel.open,
     onTogglePanel: panel.toggleSettings,
+    blocked: needsModel && requestedAgent ? <AgentNeedsModelNotice agent={requestedAgent} /> : undefined,
   }
 
   const privateThread = privateThreadView({
