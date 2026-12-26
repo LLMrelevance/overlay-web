@@ -4,6 +4,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- Setting up a new account is now one short question per screen, with a Back button throughout, instead of an animated chat. Earlier answers are kept, and it still ends on Work with the first task.
 - A thread's hover card opens only when the pointer rests on that thread in the sidebar, and shows its full title. It used to open by itself when a new thread started.
 - The number beside Direct Messages counts only people you message there. It used to include every reply from agents' threads, and an empty list no longer offers "Load more".
 - When a desktop update is ready, a small card above the message box offers "Restart to update" or "Later", so it is easier to notice and to understand.
