@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
 
     if (!ticket) {
       return NextResponse.json(
-        { error: 'Verification session expired. Please sign up again or request a new verification email.' },
+        { error: 'Verification session expired. Please sign in again.' },
         { status: 400 }
       )
     }

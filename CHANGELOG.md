@@ -4,6 +4,8 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- There is now one centered Welcome page everywhere and no separate Create account. Enter your email and the six-digit code we send you, or use Google, Apple or Microsoft; a new email gets an account and setup, and a known one goes straight in. Passwords still work for people who have one, and old sign-up links open the same page.
+- New Google, Apple and Microsoft accounts now always keep a record of the terms accepted at sign-in. Before, only sign-ups that started on the Create account page did.
 - Setting up a new account is now one short question per screen, with a Back button throughout, instead of an animated chat. Earlier answers are kept, and it still ends on Work with the first task.
 - A thread's hover card opens only when the pointer rests on that thread in the sidebar, and shows its full title. It used to open by itself when a new thread started.
 - The number beside Direct Messages counts only people you message there. It used to include every reply from agents' threads, and an empty list no longer offers "Load more".
