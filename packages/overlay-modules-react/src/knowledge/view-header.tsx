@@ -418,7 +418,7 @@ export function KnowledgeViewHeader({
           />
         )}
         metadata={isSavingFile ? 'Saving...' : undefined}
-        actions={renderRowActions?.(selectedFile)}
+        actions={renderRowActions?.(selectedFile, 'header')}
       />
     )
   }

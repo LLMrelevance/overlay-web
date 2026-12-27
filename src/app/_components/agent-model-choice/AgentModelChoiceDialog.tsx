@@ -116,9 +116,9 @@ function ModelChoice({ agent, moved, workspaceId, workspaceName, onClose }: {
               {!all && models.length > suggested.length ? <SettingsRow label="More models" chevron onClick={() => setAll(true)} /> : null}
             </SettingsGroup>
             <DialogFooter className="sm:justify-between">
-              <Button type="button" variant="ghost" disabled={saving} onClick={() => setStep('provider')}><Plus aria-hidden />Add a provider</Button>
+              <Button type="button" variant="ghost" disabled={saving} onClick={() => setStep('provider')}><Plus size={16} aria-hidden />Add a provider</Button>
               <Button type="button" variant="primary" disabled={saving || !selected} onClick={() => { if (selected) void use(selected.id, selected.name) }}>
-                {saving ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}Switch model
+                {saving ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}Switch model
               </Button>
             </DialogFooter>
           </>
@@ -135,7 +135,7 @@ function ModelChoice({ agent, moved, workspaceId, workspaceName, onClose }: {
               <Button type="button" variant="ghost" disabled={saving} onClick={() => setStep('model')}>Back</Button>
               {kept && parsed ? (
                 <Button type="button" variant="primary" disabled={saving} onClick={() => void use(byokModelId(kept._id, parsed.rawModelId), currentName ?? parsed.rawModelId)}>
-                  {saving ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}Keep {currentName ?? 'its model'}
+                  {saving ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}Keep {currentName ?? 'its model'}
                 </Button>
               ) : null}
             </DialogFooter>

@@ -27,7 +27,7 @@ export function DesktopUpdateCard({ onRestart, onLater }: { onRestart(): Promise
       </div>
       <div className="ml-[46px] mt-3 flex gap-1">
         <Button variant="primary" disabled={restarting} onClick={restart}>
-          {restarting ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}Restart to update
+          {restarting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : null}Restart to update
         </Button>
         <Button variant="ghost" disabled={restarting} onClick={onLater}>Later</Button>
       </div>
