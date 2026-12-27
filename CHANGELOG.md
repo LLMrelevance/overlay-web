@@ -4,6 +4,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- On iPhone and iPad, a message is sent again by itself when the connection drops, and never shows as both sent and unsent. Pulling a conversation down closes the keyboard, conversations fade out under their header, and the welcome screen shows the Overlay logo and name.
 - iPad has a permanent sidebar with Work, Agents, Chats and Files, your live agents and chats, search and your account, instead of a bar of tabs. Pages open beside it rather than covering the whole screen. From the next build.
 - On iPhone and iPad, photos are made small enough to send in personal chats, and sent and generated pictures show in the conversation. Large photos used to fail with "Could not send", and pictures said "Preview unavailable".
 - On iPhone and iPad, replies in saved chats now arrive the same way as on the web, so they don't depend on one long connection staying open. Models from your own connected AI plans and keys can also be chosen there.

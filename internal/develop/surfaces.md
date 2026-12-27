@@ -169,6 +169,8 @@ the hybrid. Signed desktop releases install without a restored cache.
 - **Mobile transcript pictures go by key.** The web view gets a picture's place (`lib/transcriptPictures.ts`), never its
   address; the app loads it (`services/transcriptPictureLoader.ts`) and hands back a small copy. Photos are shrunk with
   `shrinkPhoto` before sending, because a message is one record of at most 1 MB.
+- **Mobile sends repeat only with a nonce.** Agent and room messages go through `sendAgain` (`lib/sendAgain.ts`) when no answer
+  comes back. The server saves a message before it answers, and keeps one message and one reply for each nonce.
 - **Mobile models include connected providers.** `ProviderModelsBridge` adds them to `chatModels` from the live connections.
 - **Mobile agent replies group tool calls like web.** They use the same `@overlay/chat-core` helpers
   (`buildAssistantVisualSegments`, `planAssistantWorkCollapse`, `summarizeToolGroup`, `workedForLabel`), so

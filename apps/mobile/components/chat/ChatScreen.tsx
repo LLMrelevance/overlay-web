@@ -71,6 +71,7 @@ import { borderRadius, fontSize, spacing } from '../../constants/theme'
 import { applyPageRequest, NO_TRANSCRIPT_PAGING, type TranscriptPageRequest } from '../../lib/transcriptPaging'
 import { isByokModelId } from '../../../../src/shared/ai/gateway/byok-model-conversion'
 import { MESSAGE_PHOTO_BUDGET } from '../../lib/photoFit'
+import { TopFade } from '../ui/TopFade'
 import { shrinkPhoto } from '../../lib/shrinkPhoto'
 import { loadTranscriptPicture } from '../../services/transcriptPictureLoader'
 import { NativePersonalChatTranscript, type NativeTranscriptScope, type NativeTranscriptScrollIntent, type TrustedReplyTarget } from './NativePersonalChatTranscript'
@@ -2356,21 +2357,24 @@ function ChatScreenOwner({
             {messages.length === 0 ? (
               <EmptyPersonalChat theme={theme} onSuggest={text => { composerRevisionRef.current += 1; setInputValue(text); textInputRef.current?.focus() }} />
             ) : (
-              <NativePersonalChatTranscript
-                view={transcriptView}
-                paging={paging}
-                onPage={handleTranscriptPage}
-                workspaceId={activeWorkspaceId}
-                conversationId={activeChatId ?? 'new'}
-                query={searchQuery}
-                scrollIntent={transcriptScrollIntent}
-                authorityActive={transcriptAuthorityActive}
-                publicModelLabels={publicModelLabels}
-                onReply={handleTranscriptReply}
-                onJumpToReply={handleTranscriptJump}
-                onSaveDraft={handleNativeSaveDraft}
-                loadPicture={loadTranscriptPicture}
-              />
+              <View style={{ flex: 1 }}>
+                <NativePersonalChatTranscript
+                  view={transcriptView}
+                  paging={paging}
+                  onPage={handleTranscriptPage}
+                  workspaceId={activeWorkspaceId}
+                  conversationId={activeChatId ?? 'new'}
+                  query={searchQuery}
+                  scrollIntent={transcriptScrollIntent}
+                  authorityActive={transcriptAuthorityActive}
+                  publicModelLabels={publicModelLabels}
+                  onReply={handleTranscriptReply}
+                  onJumpToReply={handleTranscriptJump}
+                  onSaveDraft={handleNativeSaveDraft}
+                  loadPicture={loadTranscriptPicture}
+                />
+                <TopFade />
+              </View>
             )}
           </View>
 
