@@ -1,11 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Alert, FlatList } from 'react-native'
 import type { Theme } from '../../constants/theme'
-import { useAgentThreads, type AgentSummary } from '../../hooks/useAgentThreads'
-import { usePinnedRows } from '../../hooks/usePinnedRows'
-import { usePreviews } from '../../hooks/usePreviews'
+import { useAgentRows } from '../../hooks/useConversationRows'
 import { agentRoleLine, agentRoleTag } from '../../lib/agentRoleLine'
-import { orderRows, previewLine } from '../../lib/conversationOrder'
 import { hapticSelect } from '../../lib/haptics'
 import { setTabUnread } from '../../lib/tabUnread'
 import { archiveAgentThread, type AgentRecord } from '../../services/agentThreadService'
@@ -20,13 +17,6 @@ import { AgentAvatar } from '../shell/AgentAvatar'
  */
 export { agentRoleLine }
 
-const STATUS_LINE: Record<Exclude<AgentSummary['status'], null>, string> = {
-  needs: 'Needs your answer',
-  failed: 'Could not finish',
-  working: 'Working',
-  ready: 'Finished',
-}
-
 /** Agents tab: every agent as a conversation, the most recent first. */
 export function AgentDirectoryView({ agents, workspaceId, theme, dark, onOpen, onThreads, onProfile }: {
   agents: AgentRecord[]
@@ -38,27 +28,8 @@ export function AgentDirectoryView({ agents, workspaceId, theme, dark, onOpen, o
   onThreads: (agent: AgentRecord) => void
   onProfile: (agent: AgentRecord) => void
 }) {
-  const summaries = useAgentThreads(workspaceId, agents.map((agent) => agent.id))
-  const previews = usePreviews(workspaceId, agents.flatMap((agent) => summaries.get(agent.id)?.latest?.conversationId ?? []))
-  const { pinned, toggle } = usePinnedRows(workspaceId)
+  const { rows, pinned, toggle } = useAgentRows(workspaceId, agents)
   const [heldId, setHeldId] = useState<string | null>(null)
-  const rows = useMemo(() => orderRows(agents.map((agent) => {
-    const summary = summaries.get(agent.id)
-    const conversationId = summary?.latest?.conversationId
-    const preview = conversationId ? previews.get(conversationId) : undefined
-    const live = summary?.status === 'working' || Boolean(preview?.working)
-    const unread = Math.max(preview?.unread ?? 0, summary?.waiting ?? 0)
-    return {
-      id: agent.id,
-      agent,
-      conversationId,
-      at: preview?.at ?? summary?.latest?.at ?? 0,
-      live,
-      unread,
-      line: live ? 'Working' : (preview && previewLine(preview, false)) ||
-        (summary?.status ? STATUS_LINE[summary.status] : preview || !summary?.latest ? 'Hand me a task to get started' : summary.latest.title),
-    }
-  }), pinned), [agents, pinned, previews, summaries])
   const waiting = rows.filter((row) => row.unread).length
   useEffect(() => setTabUnread('agents', waiting), [waiting])
   const held = rows.find((row) => row.id === heldId)

@@ -160,6 +160,16 @@ the hybrid. Signed desktop releases install without a restored cache.
   default bar paints a band its glass capsule crosses. Agent replies describe tool calls with
   `describeToolCall` / `getDescriptiveToolLabel` from `@overlay/chat-core`, as one text line, never the raw
   tool name or its JSON.
+- **iPad has a permanent sidebar** (`components/shell/PermanentSidebar.tsx`), shown by `AppShell` when `useIsSidebarPermanent()`
+  is true, in place of the tab bar. Sign-in, setup and sheets still take the whole screen. A page is narrower than the window
+  there, so measure with `useContentWidth()`, never `useWindowDimensions().width`. The sidebar and the Agents and Chats tabs
+  share their rows through `hooks/useConversationRows.ts`.
+- **Mobile saved chats read live replies from Convex** (`liveTransport: 'convex'`), like web. Only temporary chats, which save
+  nothing, stream over the request.
+- **Mobile transcript pictures go by key.** The web view gets a picture's place (`lib/transcriptPictures.ts`), never its
+  address; the app loads it (`services/transcriptPictureLoader.ts`) and hands back a small copy. Photos are shrunk with
+  `shrinkPhoto` before sending, because a message is one record of at most 1 MB.
+- **Mobile models include connected providers.** `ProviderModelsBridge` adds them to `chatModels` from the live connections.
 - **Mobile agent replies group tool calls like web.** They use the same `@overlay/chat-core` helpers
   (`buildAssistantVisualSegments`, `planAssistantWorkCollapse`, `summarizeToolGroup`, `workedForLabel`), so
   counts and labels match. Never count raw tool blocks: remote terminal, plan and diff parts share one call key.

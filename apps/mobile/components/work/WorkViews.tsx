@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
+import { useContentWidth } from '../../hooks/useContentWidth'
 import { Stack } from 'expo-router'
 import {
   Button,
@@ -222,7 +223,7 @@ export function WorkListView({
   /** Set when the screen owns the native navigation bar (title, create, layout menu). */
   layout?: WorkLayout
 }) {
-  const { width } = useWindowDimensions()
+  const width = useContentWidth()
   const [filter, setFilter] = useState<MobileWorkFilter>(initialFilter)
   const [inlineLayout, setLayout] = useState<WorkLayout>('List')
   const layout = nativeLayout ?? inlineLayout

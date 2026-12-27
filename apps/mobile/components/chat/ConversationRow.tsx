@@ -22,12 +22,13 @@ const TWO = [[0, 3], [21, 19]] as const
 const THREE = [[13, 0], [0, 22], [23, 22]] as const
 
 /** Two or three faces together, for a conversation with several people or agents. */
-export function FaceCluster({ faces }: { faces: readonly React.ReactNode[] }) {
+export function FaceCluster({ faces, size = ROW_AVATAR }: { faces: readonly React.ReactNode[]; size?: number }) {
+  const scale = size / ROW_AVATAR
   const places = faces.length < 3 ? TWO : THREE
   return (
-    <View style={{ width: ROW_AVATAR, height: ROW_AVATAR }}>
+    <View style={{ width: size, height: size }}>
       {faces.slice(0, 3).map((face, index) => (
-        <View key={index} style={{ position: 'absolute', left: places[index]![0], top: places[index]![1] }}>{face}</View>
+        <View key={index} style={{ position: 'absolute', left: places[index]![0] * scale, top: places[index]![1] * scale }}>{face}</View>
       ))}
     </View>
   )

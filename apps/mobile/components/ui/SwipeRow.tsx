@@ -1,5 +1,6 @@
 import React, { useRef } from 'react'
-import { Pressable, View, useWindowDimensions } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { useContentWidth } from '../../hooks/useContentWidth'
 import { Image } from 'expo-image'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable'
@@ -47,7 +48,7 @@ export function SwipeRow({
   children: React.ReactNode
 }) {
   const { theme } = useTheme()
-  const { width } = useWindowDimensions()
+  const width = useContentWidth()
   const swipe = useRef<SwipeableMethods>(null)
   const translation = useRef<SharedValue<number> | null>(null)
   const full = width * 0.55

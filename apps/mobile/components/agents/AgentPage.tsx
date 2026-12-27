@@ -14,6 +14,8 @@ import { useWorkspace } from '../../contexts/WorkspaceContext'
 import { useAgentRecord } from '../../hooks/useAgentRecord'
 import { useLiveResource } from '../../hooks/useLiveResource'
 import { useTheme } from '../../hooks/useTheme'
+import type { ChatModel } from '@overlay/app-core'
+import { modelsForAgentVisibility } from '../../../../src/shared/ai/gateway/byok-model-conversion'
 import { agentModelChoices, defaultAgentModelId } from '../../lib/agentModelChoice'
 import { agentModelName } from '../../lib/agentModelName'
 import { DEFAULT_AGENT_AVATAR_COLOR } from '../../lib/agentCreature'
@@ -85,11 +87,15 @@ function useAgentComputer(workspaceId: string, agentId: string): AgentComputer |
   return computers.data?.find((computer) => computer.ownerType === 'agent' && computer.ownerId === agentId) ?? null
 }
 
+type ProviderScopedModel = ChatModel & { connectionScope?: 'personal' | 'workspace' }
+
 function Overview({ workspaceId, agent, save, conversationId }: SectionProps & { conversationId?: string }) {
   const { theme, isDark } = useTheme()
   const router = useRouter()
   const ready = useNativeDataReady()
-  const { capabilities, chatModels, uiSettings, isFeatureEnabled } = useAppSession()
+  const { capabilities, chatModels: allChatModels, uiSettings, isFeatureEnabled } = useAppSession()
+  // A workspace agent works for everyone, so it never runs on one person's own subscription.
+  const chatModels = useMemo(() => modelsForAgentVisibility<ProviderScopedModel>(allChatModels, agent.visibility), [allChatModels, agent.visibility])
   const [threadsOpen, setThreadsOpen] = useState(false)
   const [modelOpen, setModelOpen] = useState(false)
   const [allModels, setAllModels] = useState(false)

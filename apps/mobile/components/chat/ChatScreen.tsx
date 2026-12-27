@@ -69,6 +69,10 @@ import { appendPersonalBlock } from '../../lib/personalStream'
 import { useTheme } from '../../hooks/useTheme'
 import { borderRadius, fontSize, spacing } from '../../constants/theme'
 import { applyPageRequest, NO_TRANSCRIPT_PAGING, type TranscriptPageRequest } from '../../lib/transcriptPaging'
+import { isByokModelId } from '../../../../src/shared/ai/gateway/byok-model-conversion'
+import { MESSAGE_PHOTO_BUDGET } from '../../lib/photoFit'
+import { shrinkPhoto } from '../../lib/shrinkPhoto'
+import { loadTranscriptPicture } from '../../services/transcriptPictureLoader'
 import { NativePersonalChatTranscript, type NativeTranscriptScope, type NativeTranscriptScrollIntent, type TrustedReplyTarget } from './NativePersonalChatTranscript'
 import { toNativeChatTranscriptView, type NativeChatTranscriptRuntime } from '../../lib/toNativeChatTranscriptView'
 import { Composer, type ComposerReplyContext, type PendingDocument } from './Composer'
@@ -1450,17 +1454,16 @@ function ChatScreenOwner({
         Alert.alert('Photo Library Access Needed', 'Please allow photo access in Settings to attach images.')
         return
       }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        base64: true,
-        quality: 0.7,
-      })
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 })
       if (!operation.isCurrent()) return
-      if (!result.canceled && result.assets[0]?.base64) {
-        const mimeType = result.assets[0].mimeType || 'image/jpeg'
-        composerRevisionRef.current += 1
-        setImageBase64(`data:${mimeType};base64,${result.assets[0].base64}`)
-      }
+      if (result.canceled || !result.assets[0]) return
+      const { dataUrl } = await shrinkPhoto(result.assets[0], MESSAGE_PHOTO_BUDGET)
+      if (!operation.isCurrent()) return
+      composerRevisionRef.current += 1
+      setAttachmentError(null)
+      setImageBase64(dataUrl)
+    } catch {
+      if (operation.isCurrent()) setAttachmentError('Could not add this photo. Try another one.')
     } finally {
       operation.finish()
     }
@@ -1475,17 +1478,16 @@ function ChatScreenOwner({
         Alert.alert('Camera access needed', 'Please allow camera access in Settings.')
         return
       }
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        base64: true,
-        quality: 0.7,
-      })
+      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
       if (!operation.isCurrent()) return
-      if (!result.canceled && result.assets[0]?.base64) {
-        const mimeType = result.assets[0].mimeType || 'image/jpeg'
-        composerRevisionRef.current += 1
-        setImageBase64(`data:${mimeType};base64,${result.assets[0].base64}`)
-      }
+      if (result.canceled || !result.assets[0]) return
+      const { dataUrl } = await shrinkPhoto(result.assets[0], MESSAGE_PHOTO_BUDGET)
+      if (!operation.isCurrent()) return
+      composerRevisionRef.current += 1
+      setAttachmentError(null)
+      setImageBase64(dataUrl)
+    } catch {
+      if (operation.isCurrent()) setAttachmentError('Could not add this photo. Try another one.')
     } finally {
       operation.finish()
     }
@@ -2367,6 +2369,7 @@ function ChatScreenOwner({
                 onReply={handleTranscriptReply}
                 onJumpToReply={handleTranscriptJump}
                 onSaveDraft={handleNativeSaveDraft}
+                loadPicture={loadTranscriptPicture}
               />
             )}
           </View>
@@ -2446,7 +2449,7 @@ function ChatScreenOwner({
         </KeyboardAvoidingView>
 
       <NativePageSheet title="Choose a model" visible={modelPickerVisible} onClose={() => setModelPickerVisible(false)}>
-        <ModelPicker fill theme={theme} models={sortedModels} imageModels={imageModels} videoModels={videoModels} selectedId={generationKind === 'image' ? selectedImageModelId ?? undefined : generationKind === 'video' ? selectedVideoModelId ?? undefined : selectedModel?.id} favoriteIds={favoriteIds} onFavorite={toggleFavorite} autoSelected={autoSelected} mode={generationKind ?? 'text'} isLocked={model => needsPlan && ((model.cost ?? 0) > 0 || imageModels.some(item => item.id === model.id) || videoModels.some(item => item.id === model.id))} onAuto={() => {
+        <ModelPicker fill theme={theme} models={sortedModels} imageModels={imageModels} videoModels={videoModels} selectedId={generationKind === 'image' ? selectedImageModelId ?? undefined : generationKind === 'video' ? selectedVideoModelId ?? undefined : selectedModel?.id} favoriteIds={favoriteIds} onFavorite={toggleFavorite} autoSelected={autoSelected} mode={generationKind ?? 'text'} isLocked={model => needsPlan && !isByokModelId(model.id) && ((model.cost ?? 0) > 0 || imageModels.some(item => item.id === model.id) || videoModels.some(item => item.id === model.id))} onAuto={() => {
           const model = resolveAutoModel(availableModels.filter(model => !needsPlan || model.cost === 0), uiSettings.defaultActModelId)
           if (!model) { setModelPickerVisible(false); setAttachmentError('No text model is available on this account.'); return }
           if (model) { setGenerationKind(null); setAutoSelected(true); void handleModelSelect(model).catch(error => setAttachmentError(userSafeTransportError(error, 'Could not select this model.'))) }
@@ -2455,7 +2458,7 @@ function ChatScreenOwner({
           if (mode !== 'text') { handleSelectGeneration(mode, id); setModelPickerVisible(false); return }
           const model = availableModels.find(model => model.id === id)
           if (!model) return
-          if (needsPlan && model.cost > 0) { askForPlan('model', true); return }
+          if (needsPlan && model.cost > 0 && !isByokModelId(model.id)) { askForPlan('model', true); return }
           setAutoSelected(false); setGenerationKind(null); void handleModelSelect(model).catch(error => setAttachmentError(userSafeTransportError(error, 'Could not select this model.')))
         }} />
       </NativePageSheet>

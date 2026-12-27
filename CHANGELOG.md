@@ -4,6 +4,9 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- iPad has a permanent sidebar with Work, Agents, Chats and Files, your live agents and chats, search and your account, instead of a bar of tabs. Pages open beside it rather than covering the whole screen. From the next build.
+- On iPhone and iPad, photos are made small enough to send in personal chats, and sent and generated pictures show in the conversation. Large photos used to fail with "Could not send", and pictures said "Preview unavailable".
+- On iPhone and iPad, replies in saved chats now arrive the same way as on the web, so they don't depend on one long connection staying open. Models from your own connected AI plans and keys can also be chosen there.
 - Setting up a new account is now one short question per screen, with a Back button throughout, instead of an animated chat. Earlier answers are kept, and it still ends on Work with the first task.
 - A thread's hover card opens only when the pointer rests on that thread in the sidebar, and shows its full title. It used to open by itself when a new thread started.
 - The number beside Direct Messages counts only people you message there. It used to include every reply from agents' threads, and an empty list no longer offers "Load more".

@@ -16,7 +16,7 @@ const output = ts.transpileModule(source, {
 }).outputText
 const loaded = { exports: {} }
 vm.runInNewContext(output, { exports: loaded.exports, module: loaded })
-const { shellPanelForPathname, transitionShellPanelSelection } = loaded.exports
+const { shellPanelForPathname, sidebarSection, transitionShellPanelSelection } = loaded.exports
 
 let activePathname = '/'
 let keyboardDismissals = 0
@@ -150,4 +150,13 @@ test('the drawer provider preserves panel selection across close/reopen and trac
     if (previousActEnvironment) Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', previousActEnvironment)
     else Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
   }
+})
+
+test('the iPad sidebar marks a tab, and knows a conversation was opened over the tabs', () => {
+  const at = (pathname) => ({ ...sidebarSection(pathname) })
+  assert.deepEqual(at('/agents'), { tab: 'agents', inTabs: true })
+  assert.deepEqual(at('/work/task-1'), { tab: 'work', inTabs: true })
+  assert.deepEqual(at('/files/file/one'), { tab: 'files', inTabs: true })
+  for (const pathname of ['/chat', '/chat/one', '/dm/one', '/channel/one', '/account', '/search', '/'])
+    assert.deepEqual(at(pathname), { tab: null, inTabs: false })
 })

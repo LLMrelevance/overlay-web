@@ -5,10 +5,9 @@ import { useTheme } from '../../hooks/useTheme'
 import { useWorkspace } from '../../contexts/WorkspaceContext'
 import { useMode } from '../../contexts/ModeContext'
 import { useAgentDirectory } from '../../hooks/useAgentDirectory'
-import { usePinnedRows } from '../../hooks/usePinnedRows'
-import { usePreviews, type ConversationPreview } from '../../hooks/usePreviews'
-import { useShellChats } from '../../hooks/useShellData'
-import { orderRows, previewLine } from '../../lib/conversationOrder'
+import { useChatRows } from '../../hooks/useConversationRows'
+import type { ConversationPreview } from '../../hooks/usePreviews'
+import { previewLine } from '../../lib/conversationOrder'
 import { hapticSelect } from '../../lib/haptics'
 import { newChatRoute } from '../../lib/newChatRoute'
 import { setTabUnread } from '../../lib/tabUnread'
@@ -37,10 +36,9 @@ export function ChatsScreen(): React.ReactElement {
   const [heldId, setHeldId] = useState<string | null>(null)
   // Workspace mode: people, channels and workspace chats. Personal mode: your personal chats.
   const { mode } = useMode()
-  const { chats: listed, loading, error } = useShellChats(activeWorkspaceId, mode)
+  const { rows, listed, loading, error, pinned, toggle } = useChatRows(activeWorkspaceId, mode, hidden)
   const { agents } = useAgentDirectory(activeWorkspaceId)
   const agentsById = useMemo(() => new Map((agents ?? []).map((agent) => [agent.principalId, agent])), [agents])
-  const { pinned, toggle } = usePinnedRows(activeWorkspaceId)
 
   // Forget a hidden id once the server list drops it, so a chat that is later
   // unarchived shows up again without leaving the screen.
@@ -50,21 +48,6 @@ export function ChatsScreen(): React.ReactElement {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Prune optimistic hides as the live list catches up.
     setHidden((ids) => (ids.some((id) => !present.has(id)) ? ids.filter((id) => present.has(id)) : ids))
   }, [listedIds])
-  const chats = useMemo(() => {
-    const byId = new Map(listed.filter((chat) => !hidden.includes(chat.id)).map((chat) => [chat.id, chat]))
-    return [...byId.values()].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
-  }, [listed, hidden])
-  const previews = usePreviews(activeWorkspaceId, chats.map((chat) => chat.id))
-  const rows = useMemo(() => orderRows(chats.map((chat) => {
-    const preview = previews.get(chat.id)
-    return {
-      id: chat.id,
-      chat,
-      preview,
-      at: preview?.at ?? chat.at ?? 0,
-      unread: preview?.unread || chat.unreadCount || (chat.unread ? 1 : 0),
-    }
-  }), pinned), [chats, pinned, previews])
   const waiting = rows.filter((row) => row.unread).length
   useEffect(() => setTabUnread('chats', waiting), [waiting])
 
@@ -177,7 +160,7 @@ export function ChatsScreen(): React.ReactElement {
             <SwipeRow trailing={swipeActions(item.chat)}>
               <ConversationRow
                 avatar={<ChatAvatar chat={item.chat} preview={item.preview} agents={agentsById} dark={isDark} />}
-                title={item.chat.title || (item.chat.kind === 'channel' ? 'Untitled channel' : item.preview?.others.map((person) => person.name).join(', ') || 'New chat')}
+                title={item.title}
                 line={item.preview?.working ? 'Working' : item.preview ? previewLine(item.preview, item.chat.kind === 'channel') : ''}
                 at={item.at || undefined}
                 live={item.preview?.working}
@@ -196,19 +179,22 @@ export function ChatsScreen(): React.ReactElement {
   )
 }
 
-function ChatAvatar({ chat, preview, agents, dark }: {
+/** Who a chat is with: a face, two or three of them, or a symbol for a channel or your own chat. */
+export function ChatAvatar({ chat, preview, agents, dark, size = ROW_AVATAR }: {
   chat: SidebarChat
   preview?: ConversationPreview
   agents: ReadonlyMap<string, AgentAvatarIdentity>
   dark: boolean
+  size?: number
 }) {
   const { theme } = useTheme()
-  if (chat.kind !== 'dm') return <SymbolAvatar symbol={chat.kind === 'channel' ? 'number' : 'bubble.left'} />
+  if (chat.kind !== 'dm') return <SymbolAvatar symbol={chat.kind === 'channel' ? 'number' : 'bubble.left'} size={size} />
   const face = (principalId: string, name: string, photoUrl: string | undefined, size: number) => {
     const agent = agents.get(principalId)
     return agent ? <AgentAvatar agent={agent} dark={dark} foreground={theme.foreground} size={size} /> : <MemberAvatar name={name} photoUrl={photoUrl} size={size} />
   }
   const others = preview?.others ?? []
-  if (others.length < 2) return face(others[0]?.principalId ?? '', others[0]?.name || chat.title, others[0]?.photoUrl, ROW_AVATAR)
-  return <FaceCluster faces={others.map((person) => face(person.principalId, person.name, person.photoUrl, 23))} />
+  // Two faces in a small circle can't be told apart, so small rows show the first.
+  if (others.length < 2 || size < 30) return face(others[0]?.principalId ?? '', others[0]?.name || chat.title, others[0]?.photoUrl, size)
+  return <FaceCluster faces={others.map((person) => face(person.principalId, person.name, person.photoUrl, size / 2))} size={size} />
 }

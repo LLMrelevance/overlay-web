@@ -21,3 +21,14 @@ export function showShellExtensions(
 ): boolean {
   return permitted && registry?.some((flag) => flag.id === 'extensions' && flag.enabled) === true
 }
+
+const TABS = ['work', 'agents', 'chats', 'files', 'mode'] as const
+
+/**
+ * Where the iPad sidebar is: which destination to mark, and whether the page is a tab itself or was opened over
+ * the tabs. A conversation marks its own row, so it marks no destination.
+ */
+export function sidebarSection(pathname: string): { tab: (typeof TABS)[number] | null; inTabs: boolean } {
+  const tab = TABS.find((name) => name === pathname.split('/')[1]) ?? null
+  return { tab, inTabs: tab !== null }
+}

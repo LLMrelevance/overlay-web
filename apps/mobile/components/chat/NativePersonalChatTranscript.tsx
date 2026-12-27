@@ -22,6 +22,8 @@ import {
 import { createNativeTranscriptDomSnapshot, MAX_NATIVE_TRANSCRIPT_DELIVERY_EPOCH, type NativeTranscriptDomSnapshot, type NativeTranscriptScrollIntent as NativeTranscriptScrollIntentContract } from '../../lib/nativeChatTranscriptProjection'
 import { NO_TRANSCRIPT_PAGING, type TranscriptPageRequest, type TranscriptPaging } from '../../lib/transcriptPaging'
 import { getNativeTranscriptCitationEntries, isNativeTranscriptResourceId } from '../../lib/nativeTranscriptCitations'
+import { findTranscriptPicture, type TranscriptPictureSource } from '../../lib/transcriptPictures'
+import { rememberItem } from '../../lib/openedItem'
 import { NativeTranscriptResourceRegistry } from '../../lib/nativeTranscriptResources'
 import { nativeTranscriptShareAdapters, shareNativeTranscriptText } from '../../lib/nativeTranscriptShareCache'
 import { validateNativeMarkdownLink } from '../../lib/sharedMarkdownBridge'
@@ -49,6 +51,8 @@ export interface NativePersonalChatTranscriptProps {
   onJumpToReply?: (parentExchangeId: string, scope: NativeTranscriptScope) => void | Promise<void>
   onSaveDraft?: (editedDraft: DraftModalState, scope: NativeTranscriptScope) => void | Promise<void>
   onPage?: (request: TranscriptPageRequest) => void
+  /** Returns a picture ready to draw, from its address. */
+  loadPicture?: (url: string, workspaceId: string) => Promise<string>
 }
 
 type TranscriptScopeIds = Pick<NativeTranscriptDomSnapshot, 'workspaceId' | 'conversationId' | 'mountNonce' | 'focusNonce'>
@@ -166,6 +170,7 @@ function NativePersonalChatTranscriptScope({
   onJumpToReply,
   onSaveDraft,
   onPage,
+  loadPicture,
 }: NativePersonalChatTranscriptProps): React.ReactElement {
   const { theme, isDark } = useTheme()
   const textSize = useChatTextSize()
@@ -192,13 +197,13 @@ function NativePersonalChatTranscriptScope({
   const contextRef = useRef<NativeTranscriptCommittedContext | null>(null)
   const draftRef = useRef<NativeDraftSession | null>(null)
   const pendingDraftTokenRef = useRef<string | null>(null)
-  const callbacksRef = useRef({ onReply, onJumpToReply, onSaveDraft, onPage })
+  const callbacksRef = useRef({ onReply, onJumpToReply, onSaveDraft, onPage, loadPicture })
   const [resourceRegistry] = useState(() => new NativeTranscriptResourceRegistry(opaqueId))
 
   useLayoutEffect(() => {
     authorityActiveRef.current = authorityActive
-    callbacksRef.current = { onReply, onJumpToReply, onSaveDraft, onPage }
-  }, [authorityActive, onJumpToReply, onPage, onReply, onSaveDraft])
+    callbacksRef.current = { onReply, onJumpToReply, onSaveDraft, onPage, loadPicture }
+  }, [authorityActive, loadPicture, onJumpToReply, onPage, onReply, onSaveDraft])
 
   useLayoutEffect(() => {
     const changed = resourceRegistry.commitView(view)
@@ -409,6 +414,30 @@ function NativePersonalChatTranscriptScope({
     if (request) callbacksRef.current.onPage?.(request)
   }, [])
 
+  /** Looks the picture up among what is on screen, so the web view can't name an address of its own. */
+  const requestedPicture = useCallback((scope: TranscriptScopeIds, value: unknown): TranscriptPictureSource | null => {
+    const context = contextRef.current
+    if (!mountedRef.current || !context?.focused || !context.workspaceId || !scope || !sameScope(scope, context)) return null
+    const { exchangeId, key } = (value && typeof value === 'object' ? value : {}) as { exchangeId?: unknown; key?: unknown }
+    if (typeof exchangeId === 'string' && typeof key === 'string' && key.startsWith('output-')) {
+      const output = resourceRegistry.resolveCurrent(key.slice('output-'.length), exchangeId)
+      return output?.resourceKind === 'output' && output.previewable
+        ? { url: `/api/v1/files/${encodeURIComponent(output.resourceId)}/content`, name: output.label }
+        : null
+    }
+    return findTranscriptPicture(context.view, value)
+  }, [resourceRegistry])
+  const onLoadPicture = useCallback(async (scope: TranscriptScopeIds, value: unknown): Promise<string | null> => {
+    const picture = requestedPicture(scope, value)
+    const load = callbacksRef.current.loadPicture
+    if (!picture || !load || !scope.workspaceId) return null
+    return load(picture.url, scope.workspaceId).catch(() => null)
+  }, [requestedPicture])
+  const onOpenPicture = useCallback(async (scope: TranscriptScopeIds, value: unknown) => {
+    const picture = requestedPicture(scope, value)
+    if (picture) router.push({ pathname: '/photo', params: { item: rememberItem(picture) } })
+  }, [requestedPicture, router])
+
   const onReady = useCallback((scope: TranscriptScopeIds) => {
     if (!mountedRef.current) return
     const context = contextRef.current
@@ -558,6 +587,8 @@ function NativePersonalChatTranscriptScope({
         onAction={onAction}
         onReady={onReady}
         onPage={onPageRequest}
+        onLoadPicture={loadPicture ? onLoadPicture : undefined}
+        onOpenPicture={onOpenPicture}
         onDragDown={dismissKeyboard}
       />
       {!ready ? (

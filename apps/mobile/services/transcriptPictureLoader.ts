@@ -1,0 +1,52 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
+import { writeCacheFile } from '../lib/cachedFile'
+import { appRequest } from './appApi'
+import { AUTH_BASE_URL } from './appConfig'
+
+/** Sharp at full width on an iPad, and small enough to hand to the transcript page quickly. */
+const PREVIEW_EDGE = 1400
+/** A picture already this small goes to the page as it is. */
+const MAX_INLINE_CHARS = 1_300_000
+const MAX_KEPT = 24
+
+const loaded = new Map<string, Promise<string>>()
+
+async function download(url: string, workspaceId: string): Promise<string> {
+  if (/^(?:data:image\/|file:)/.test(url)) return url
+  const target = new URL(url, AUTH_BASE_URL)
+  // Only Overlay's own files are asked for with the session; it never goes to another site.
+  const own = target.origin === new URL(AUTH_BASE_URL).origin && target.pathname.startsWith('/api/v1/files/')
+  if (!own && target.protocol !== 'https:') throw new Error('This picture can’t be shown.')
+  const response = own
+    ? await appRequest(`${target.pathname}${target.search}`, { workspaceId })
+    : await fetch(target.href)
+  if (!response.ok) throw new Error('Could not load this picture.')
+  const name = `picture-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  return writeCacheFile('transcript', name, new Uint8Array(await response.arrayBuffer()))
+}
+
+async function prepare(url: string, workspaceId: string): Promise<string> {
+  if (/^data:image\/(?:png|jpeg|webp|gif);base64,/.test(url) && url.length <= MAX_INLINE_CHARS) return url
+  const uri = await download(url, workspaceId)
+  const original = await ImageManipulator.manipulate(uri).renderAsync()
+  const context = ImageManipulator.manipulate(uri)
+  if (Math.max(original.width, original.height) > PREVIEW_EDGE) {
+    context.resize(original.width >= original.height ? { width: PREVIEW_EDGE } : { height: PREVIEW_EDGE })
+  }
+  // WebP keeps transparent backgrounds, which JPEG would turn black.
+  const saved = await (await context.renderAsync()).saveAsync({ base64: true, compress: 0.8, format: SaveFormat.WEBP })
+  if (!saved.base64) throw new Error('Could not load this picture.')
+  return `data:image/webp;base64,${saved.base64}`
+}
+
+/** A picture ready to draw in the transcript. Kept, so scrolling back or reopening a chat doesn't download it again. */
+export function loadTranscriptPicture(url: string, workspaceId: string): Promise<string> {
+  const key = `${workspaceId}\n${url}`
+  const known = loaded.get(key)
+  if (known) return known
+  const pending = prepare(url, workspaceId)
+  loaded.set(key, pending)
+  pending.catch(() => { if (loaded.get(key) === pending) loaded.delete(key) })
+  for (const old of [...loaded.keys()].slice(0, -MAX_KEPT)) loaded.delete(old)
+  return pending
+}
