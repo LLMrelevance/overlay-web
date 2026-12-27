@@ -5,6 +5,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 ## Unreleased
 
 - You can bring your old chats into Overlay: ChatGPT, Claude and Gemini from the file each app exports, and Codex and Claude Code from your computer in the desktop app. They are private to you under Chats → Imported, can be searched, and Continue starts a thread that already knows what was said. Setup offers it as a step you can skip, one email reminds you to add an export, and Overlay can suggest memories from them for you to review. The desktop part comes with the next desktop release.
+- Overlay Desktop 0.15.0 bundles Agent Host 0.15.0, so threads kept on this computer can change folders between replies, on Mac, Windows and Linux.
 - Agent Host 0.15.0 lets a thread kept on this computer change folders between replies, branch and delete a turn, ready for the Desktop release that bundles it.
 - Agent threads open again when the lines about folder changes can't be read; for a short time after the last release, that stopped every started thread from opening.
 - You can change an agent thread's folder or computer between replies, on the web and in the desktop app, and the thread shows a line where it changed. Threads kept on this computer get this with the next desktop release. The web app now lists your connected computers and their folders under the message box, so an agent can work on one from any browser.
