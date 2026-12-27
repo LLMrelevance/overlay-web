@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation, useQueries, useQuery, type RequestForQueries } from 'convex/react'
 import { toast } from '@overlay/ui/primitives'
 import type { GitHubRepositoryResource } from '@overlay/api-client'
 import { api } from '../../../../../convex/_generated/api'
@@ -10,6 +10,7 @@ import { useThisComputer } from '@/components/desktop/useThisComputer'
 import {
   applyComputerChoice, applyFolderChoice, threadWorkErrorText, type ThreadComputer, type ThreadFolder, type ThreadWork,
 } from '@/shared/agents/thread-work'
+import type { TimedFolderChange } from '@/shared/agents/folder-changes'
 import { navigateToExternalFlow } from '@/components/chrome/chrome-extension'
 
 /**
@@ -21,12 +22,21 @@ import { navigateToExternalFlow } from '@/components/chrome/chrome-extension'
 
 const CLOUD_COMPUTER: ThreadComputer = { kind: 'cloud' }
 
+/** The lines saying where a thread's folder or computer changed. Failing to read them leaves them out, not the thread. */
+function useThreadFolderChanges(scope: { workspaceId: string; agentId: string } | null, conversationId: string): TimedFolderChange[] | undefined {
+  const queries = useMemo((): RequestForQueries => (scope
+    ? { changes: { query: api.agents.threadWork.folderChanges, args: { ...scope, conversationId } } }
+    : {}), [conversationId, scope])
+  const changes: unknown = useQueries(queries).changes
+  return Array.isArray(changes) ? changes : undefined
+}
+
 export function useThreadWork(args: { workspaceId: string | null; agentId: string | null; conversationId: string; started: boolean; busy: boolean; enabled: boolean }) {
   const { workspaceId, agentId, conversationId, started } = args
   const enabled = args.enabled && Boolean(workspaceId && agentId)
   const scope = useMemo(() => (enabled && workspaceId && agentId ? { workspaceId, agentId } : null), [agentId, enabled, workspaceId])
   const work = useQuery(api.agents.threadWork.get, scope ? { ...scope, conversationId: conversationId as never } : 'skip')
-  const folderChanges = useQuery(api.agents.threadWork.folderChanges, scope && started ? { ...scope, conversationId: conversationId as never } : 'skip')
+  const folderChanges = useThreadFolderChanges(started ? scope : null, conversationId)
   const options = useQuery(api.agents.threadWork.options, scope ?? 'skip')
   const save = useMutation(api.agents.threadWork.set)
   const thisComputer = useThisComputer(enabled ? workspaceId : null)

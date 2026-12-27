@@ -96,6 +96,8 @@ function EarlierRows({ messages, agent, status, onLoad, cloudChanges }: {
   )
 }
 
+const NO_FOLDER_CHANGES: readonly TimedFolderChange[] = []
+
 /** The cloud part of a thread that now runs on this computer. */
 export function EarlierCloudMessages({ workspaceId, conversationId, agent, folderChanges }: {
   workspaceId: string
@@ -154,7 +156,7 @@ export function EarlierParts({ workspaceId, last, agent }: {
       {parts.map((part, index) => (
         <Fragment key={`${part.kind}:${part.id}`}>
           {part.kind === 'cloud'
-            ? <EarlierCloudMessages workspaceId={workspaceId} conversationId={part.id} agent={agent} folderChanges={part.folderChanges} />
+            ? <EarlierCloudMessages workspaceId={workspaceId} conversationId={part.id} agent={agent} folderChanges={part.folderChanges ?? NO_FOLDER_CHANGES} />
             : <EarlierComputerMessages workspaceId={workspaceId} copyId={part.id} agent={agent} />}
           {index < parts.length - 1 ? (
             <MoveStatus text={part.kind === 'cloud'
