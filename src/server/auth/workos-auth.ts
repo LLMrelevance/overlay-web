@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { passwordResetErrorMessage } from '@/server/auth/password-reset-error'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { cookies } from 'next/headers'
 import { WorkOS } from '@workos-inc/node'
@@ -620,11 +621,7 @@ export async function resetPassword(
     })
     return { success: true }
   } catch (error: unknown) {
-    const err = error as { code?: string; message?: string }
-    if (err.code === 'password_reset_token_expired') {
-      return { success: false, error: 'Reset link has expired. Please request a new one.' }
-    }
-    return { success: false, error: err.message || 'Failed to reset password' }
+    return { success: false, error: passwordResetErrorMessage(error) }
   }
 }
 

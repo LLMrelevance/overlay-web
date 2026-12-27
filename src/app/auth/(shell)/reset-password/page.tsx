@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@overlay/ui'
+import { readAuthErrorMessage } from '@/shared/auth/auth-error-message'
 import { Input } from '@overlay/ui/primitives'
 import { StageButton, StageScreen, stageField } from '@/components/stage/Stage'
 import { AuthLoadingScreen } from '../../_components/AuthPageChrome'
@@ -31,8 +32,8 @@ function ResetPasswordContent() {
       return
     }
 
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters')
+    if (password.length < 10) {
+      setError('Use at least 10 characters.')
       setLoading(false)
       return
     }
@@ -44,16 +45,9 @@ function ResetPasswordContent() {
         body: JSON.stringify({ token, password }),
       })
 
-      if (!response.ok) {
-        setError('Failed to reset password')
-        return
-      }
-      const data = await response.json().catch(() => ({}))
-      if (data.success) {
-        setSuccess(true)
-      } else {
-        setError(data.error || 'Failed to reset password')
-      }
+      const data = await response.json().catch(() => null)
+      if (response.ok && data?.success) setSuccess(true)
+      else setError(readAuthErrorMessage(data, 'We could not save that password. Please try again.'))
     } catch {
       setError('An unexpected error occurred')
     } finally {
@@ -73,9 +67,9 @@ function ResetPasswordContent() {
       </StageScreen>
     )
     return (
-      <StageScreen key="form" title="Set a new password" subtitle="Use at least 8 characters." error={error}>
+      <StageScreen key="form" title="Set a new password" subtitle="Use at least 10 characters." error={error}>
         <form onSubmit={handleSubmit}>
-          <Input type="password" aria-label="New password" autoComplete="new-password" autoFocus value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} placeholder="New password" className={stageField} />
+          <Input type="password" aria-label="New password" autoComplete="new-password" autoFocus value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} placeholder="New password" className={stageField} />
           <Input type="password" aria-label="New password again" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required placeholder="New password again" className={cn(stageField, 'mt-2.5')} />
           <StageButton type="submit" variant="primary" disabled={loading}>{loading ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : null}Save password</StageButton>
         </form>
