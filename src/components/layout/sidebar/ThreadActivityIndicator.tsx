@@ -72,10 +72,10 @@ export function ThreadTip({ title, status, details, children }: {
   const [open, setOpen] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   const close = () => {
-    window.clearTimeout(timer.current)
+    clearTimeout(timer.current)
     setOpen(false)
   }
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => () => clearTimeout(timer.current), [])
   const label = status && status !== 'idle' && status !== 'completed' ? THREAD_ACTIVITY_LABELS[status] : 'Read'
   return (
     <TooltipProvider>
@@ -84,7 +84,7 @@ export function ThreadTip({ title, status, details, children }: {
         asChild
         onPointerMove={(event) => {
           if (open || event.pointerType === 'touch' || event.buttons || (event.movementX === 0 && event.movementY === 0)) return
-          window.clearTimeout(timer.current)
+          clearTimeout(timer.current)
           timer.current = window.setTimeout(() => setOpen(true), TIP_REST_MS)
         }}
         onPointerLeave={close}

@@ -16,8 +16,7 @@ import { AgentThreadRouteSkeleton } from '@/features/chat/components/ChatSkeleto
 import { HandoffCount, ThreadHandoffs, type ThreadSubagent } from '@/features/chat/components/ThreadHandoffs'
 import { NewAgentDialog, replaceThreadAddress } from './AgentConversationWorkspace.lazy'
 import { KeepAgentDialog } from './KeepAgentDialog'
-import { AgentNeedsModelNotice } from './AgentNeedsModel'
-import { useAgentNeedsModel } from '@/hooks/use-agent-needs-model'
+import { useAgentNeedsModelNotice } from './AgentNeedsModel'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { ChatFilesProvider, useChatFilesHost, type ChatFilesHost } from '@overlay/chat-react'
 import {
@@ -26,10 +25,7 @@ import {
   pickAgentToOpen,
   rememberAgentOpened,
 } from '@/shared/agents/last-agent-by-workspace'
-import {
-  getAgentEditorPanelMode,
-  setAgentEditorPanelMode,
-} from '@/shared/agents/agent-editor-presentation'
+import { getAgentEditorPanelMode, setAgentEditorPanelMode } from '@/shared/agents/agent-editor-presentation'
 import { PRIVATE_THREAD_PANELS, THREAD_PANELS } from './ThreadPanel'
 import { ThreadAgentProvider } from '@/components/providers/ThreadAgentProvider'
 import { useThreadPanel } from './use-thread-panel'
@@ -346,7 +342,7 @@ function AgentConversationWorkspaceContent() {
     workspaceId: activeWorkspaceId, agentId, conversationId, directory,
   })
   const requestedAgent = directory?.find((agent) => agent.id === agentId) ?? null
-  const needsModel = useAgentNeedsModel(requestedAgent)
+  const blocked = useAgentNeedsModelNotice(requestedAgent)
   const [keeping, setKeeping] = useState<ThreadSubagent | null>(null)
   const requestedScope = requestedAgentScope(requestedAgent, viewerPrincipalId)
   useAgentThreadCreation(activeWorkspaceId, requestedAgent, scope, requestedThreadId)
@@ -474,7 +470,7 @@ function AgentConversationWorkspaceContent() {
     agent: threadAgentIdentity(requestedAgent, sidebarEditor),
     panelOpen: panel.open,
     onTogglePanel: panel.toggleSettings,
-    blocked: needsModel && requestedAgent ? <AgentNeedsModelNotice agent={requestedAgent} /> : undefined,
+    blocked,
   }
 
   const privateThread = privateThreadView({

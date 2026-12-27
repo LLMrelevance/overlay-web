@@ -191,6 +191,26 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
   })
 
   const name = session.profile.name
+  const planStep = () => {
+    // A paid plan that's on its way, a workspace that needs attention or someone who can't pay: the payment controls handle it.
+    const stuck = access?.state === 'payment_pending' || access?.state === 'budget_exhausted' || access?.state === 'billing_suspended'
+    if (!checkoutReturn && !awaitingCheckout && !stuck && billingSummary.canManage) return <StageScreen key="plan" title="Just you, or a team?" subtitle="You can change this anytime." wide error={error}>
+      <StoryPlans plan={plan} onPlan={setPlan} busy={busy} onContinue={choosePlan} />
+    </StageScreen>
+    const title = awaitingCheckout ? isDesktopShell() ? 'Finish in your browser' : 'Finish in the new tab'
+      : checkoutReturn ? 'Welcome back' : billingSummary.canManage ? 'Your workspace needs attention' : `${workspaceName} isn’t subscribed yet`
+    return <StageScreen key="payment" title={title} subtitle={awaitingCheckout ? 'I’ll be right here.' : undefined} wide error={error}>
+      <div className="text-left"><OnboardingPaymentState
+        workspaceId={session.workspaceId} workspaceName={workspaceName} personal={personal}
+        billingContactName={session.workspaceContext?.billingContactName} showReply={false} summary={billingSummary}
+        title={session.taskDraft ?? ''} disabled={busy}
+        onPrepare={async () => session}
+        onStart={() => attempt(() => finish('start'))}
+        onFinishSetup={() => attempt(() => finish('draft'))}
+        onEdit={goBack}
+      /></div>
+    </StageScreen>
+  }
   const content = () => {
     if (ending) return <StageScreen key="ending" title={name ? `Let’s get started, ${name}` : 'Let’s get started'} subtitle={ending === 'start' ? 'I’m on your first task.' : 'Your first task is saved on Work.'} error={error}>
       {error ? <StageButton disabled={busy} onClick={() => void attempt(() => finish(ending))}>Try again</StageButton> : <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label="Opening Work" />}
@@ -233,26 +253,7 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
       case 'task': return <StageScreen key="task" title="What should I do first?" subtitle="Give me something real. I’ll start right away." wide error={error}>
         <TaskForm initial={session.taskDraft ?? ''} suggestions={session.suggestions} busy={busy} onAnswer={saveTask} />
       </StageScreen>
-      case 'plan': {
-        // A paid plan that's on its way, a workspace that needs attention or someone who can't pay: the payment controls handle it.
-        const stuck = access?.state === 'payment_pending' || access?.state === 'budget_exhausted' || access?.state === 'billing_suspended'
-        if (!checkoutReturn && !awaitingCheckout && !stuck && billingSummary.canManage) return <StageScreen key="plan" title="Just you, or a team?" subtitle="You can change this anytime." wide error={error}>
-          <StoryPlans plan={plan} onPlan={setPlan} busy={busy} onContinue={choosePlan} />
-        </StageScreen>
-        const title = awaitingCheckout ? isDesktopShell() ? 'Finish in your browser' : 'Finish in the new tab'
-          : checkoutReturn ? 'Welcome back' : billingSummary.canManage ? 'Your workspace needs attention' : `${workspaceName} isn’t subscribed yet`
-        return <StageScreen key="payment" title={title} subtitle={awaitingCheckout ? 'I’ll be right here.' : undefined} wide error={error}>
-          <div className="text-left"><OnboardingPaymentState
-            workspaceId={session.workspaceId} workspaceName={workspaceName} personal={personal}
-            billingContactName={session.workspaceContext?.billingContactName} showReply={false} summary={billingSummary}
-            title={session.taskDraft ?? ''} disabled={busy}
-            onPrepare={async () => session}
-            onStart={() => attempt(() => finish('start'))}
-            onFinishSetup={() => attempt(() => finish('draft'))}
-            onEdit={goBack}
-          /></div>
-        </StageScreen>
-      }
+      case 'plan': return planStep()
     }
   }
 
