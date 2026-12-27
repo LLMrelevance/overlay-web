@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
 import { deflateRawSync } from 'node:zlib'
+import { build } from 'esbuild'
 import type { ImportedChat } from '@overlay/desktop-bridge/imported-chats'
+import { withPlainReplies } from './gemini-replies'
 import { DAMAGED_EXPORT, EMPTY_EXPORT, ExportReadError, NOT_AN_EXPORT, readExportChats, scanExport } from './read-export'
 
 /** Made-up exports in the shapes these apps are known to use. No real export has been checked yet. */
@@ -64,7 +68,7 @@ function zip(files: Record<string, string | Buffer>): File {
 }
 async function readAll(file: File): Promise<ImportedChat[]> {
   const chats: ImportedChat[] = []
-  await readExportChats(file, new Set((await scanExport(file)).chats.map(chat => chat.sourceId)), async chat => { chats.push(chat) })
+  await readExportChats(file, new Set((await scanExport(file)).chats.map(chat => chat.sourceId)), async chat => { chats.push(withPlainReplies(chat)) })
   return chats
 }
 
@@ -145,4 +149,25 @@ test('items split across pieces of the file are still read whole', async () => {
   const scan = await scanExport(new File([text], 'conversations.json'))
   assert.equal(scan.chats.length, 300)
   assert.ok(scan.chats.every(chat => /^Chat é \d+, "x"\]$/.test(chat.title)))
+})
+
+test('the worker loads and reads a file without a page', async () => {
+  const built = await build({
+    entryPoints: [fileURLToPath(new URL('./export.worker.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'browser', format: 'iife', logLevel: 'silent',
+  })
+  // What a browser gives a worker: no `document` or `window`.
+  const replies: { kind: string; scan?: { chats: unknown[] } }[] = []
+  let finish = () => {}
+  const ended = new Promise<void>(resolve => { finish = resolve })
+  const scope: Record<string, unknown> = {
+    TextDecoder, TextDecoderStream, DecompressionStream, TransformStream, ReadableStream, Blob, File, Response, URL,
+    postMessage(reply: { kind: string }) { replies.push(reply); if (reply.kind !== 'progress' && reply.kind !== 'ready') finish() },
+  }
+  runInNewContext(built.outputFiles[0]!.text, scope)
+  const start = scope.onmessage as (event: { data: unknown }) => void
+  start({ data: { kind: 'scan', file: zip({ 'Takeout/My Activity/Gemini Apps/MyActivity.html': geminiHtml }) } })
+  await ended
+  assert.equal(replies.at(-1)!.kind, 'scanned')
+  assert.equal(replies.at(-1)!.scan!.chats.length, 1)
 })

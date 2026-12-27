@@ -8,6 +8,8 @@ export type ExportWorkerRequest =
   /** The page saved the last chat and is ready for the next. */
   | { kind: 'more' }
 export type ExportWorkerReply =
+  /** The reader has loaded. */
+  | { kind: 'ready' }
   | { kind: 'progress'; share: number }
   | { kind: 'scanned'; scan: ExportScan }
   | { kind: 'chat'; chat: ImportedChat }
@@ -46,3 +48,4 @@ scope.onmessage = ({ data }) => {
     kind: 'failed', message: error instanceof Error ? error.message : String(error), forPerson: error instanceof ExportReadError,
   }))
 }
+scope.postMessage({ kind: 'ready' })

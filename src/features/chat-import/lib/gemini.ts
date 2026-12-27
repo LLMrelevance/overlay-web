@@ -1,10 +1,10 @@
-import { editorHtmlToNoteMarkdown } from '@overlay/app-core/note-markdown'
 import { importedChat, importedTime, type ImportedChat, type ImportedMessage } from '@overlay/desktop-bridge/imported-chats'
 import { list, record, string } from './values'
 
 /**
  * Google Takeout's Gemini activity, as `MyActivity.json` or `MyActivity.html`. It is a list of prompts and replies, newest
- * first, not a list of chats. When an entry links to its chat, entries are grouped by it; otherwise by day.
+ * first, not a list of chats. When an entry links to its chat, entries are grouped by it; otherwise by day. Replies stay
+ * HTML here: the converter needs a page, so `withPlainReplies` runs after a chat leaves the worker.
  */
 type Entry = { prompt: string; reply: string; at: number | null; day: string; chatId: string }
 
@@ -34,11 +34,7 @@ export function readGeminiEntry(value: unknown): Entry | null {
   const at = importedTime(entry.time), title = string(entry.title)
   // Other activity, such as opening an extension or giving feedback, has no reply and isn't a prompt.
   if (!reply && !PROMPTED.test(title)) return null
-  return { prompt: title.replace(PROMPTED, '').trim(), reply: words(reply), at, day: dayOf(at), chatId: chatIdFrom(string(entry.titleUrl)) }
-}
-
-function words(html: string): string {
-  return html ? editorHtmlToNoteMarkdown(html).trim() : ''
+  return { prompt: title.replace(PROMPTED, '').trim(), reply: reply.trim(), at, day: dayOf(at), chatId: chatIdFrom(string(entry.titleUrl)) }
 }
 
 /** Time zone names such as "CET" aren't understood everywhere, so the date is read without one if need be. */
@@ -47,9 +43,14 @@ function htmlTime(value: string): number | null {
   return importedTime(date) ?? importedTime(date.replace(/\s+(?:[A-Z]{2,5}|GMT[+-][\d:]+)$/, ''))
 }
 
+/** The text between tags. Nothing that starts a tag is left, even in broken HTML. */
+function withoutTags(html: string): string {
+  return html.split('<').map((part, index) => index ? part.slice(part.indexOf('>') + 1) : part).join('')
+}
+
 function unescapeHtml(value: string): string {
   const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', emsp: ' ' }
-  return value.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+  return withoutTags(value.replace(/<br\s*\/?>/gi, '\n'))
     .replace(/&(#x?[\da-f]+|\w+);/gi, (whole, name: string) => {
       if (name[0] !== '#') return named[name.toLowerCase()] ?? whole
       const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
@@ -68,7 +69,7 @@ export function readGeminiHtmlEntry(section: string): Entry | null {
   const title = unescapeHtml(cell.slice(0, date.index)), reply = cell.slice(date.index + date[0].length)
   if (!reply.trim() && !PROMPTED.test(title)) return null
   const at = htmlTime(unescapeHtml(date[1]!))
-  return { prompt: title.replace(PROMPTED, '').trim(), reply: words(reply), at, day: dayOf(at), chatId: chatIdFrom(cell) }
+  return { prompt: title.replace(PROMPTED, '').trim(), reply: reply.trim(), at, day: dayOf(at), chatId: chatIdFrom(cell) }
 }
 
 export function geminiChats(entries: readonly Entry[]): { chats: ImportedChat[]; groupedByDay: boolean } {
