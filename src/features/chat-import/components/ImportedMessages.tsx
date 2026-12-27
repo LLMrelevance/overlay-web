@@ -63,7 +63,7 @@ function Row({ message, source, first }: { message: Shown; source: ImportedChatS
   )
   return (
     <div className={cn('group/exchange flex gap-2.5', !first && '-mt-2')}>
-      <span aria-hidden className="flex w-9 shrink-0 justify-center pt-0.5">{first ? <ImportedAppLogo source={source} size={20} /> : null}</span>
+      <span aria-hidden className="flex w-9 shrink-0 items-start justify-center pt-0.5">{first ? <ImportedAppLogo source={source} size={20} /> : null}</span>
       <div className="reply-column min-w-0 flex-1">
         {first ? (
           <p className="mb-0.5 text-[13px] font-medium text-(--foreground)">

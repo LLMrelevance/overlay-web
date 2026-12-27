@@ -13,6 +13,9 @@ export async function POST(_request: NextRequest, context: AppApiRouteContext) {
       billingProgrammaticSubjectId: getBillingProgrammaticSubjectId(context),
     })
     if (result.ok) return NextResponse.json({ suggestions: result.suggestions })
+    if (result.reason === 'model') {
+      return NextResponse.json({ error: 'This needs a plan, or your own AI account in Settings → Providers.', code: 'MODEL_NOT_INCLUDED' }, { status: 403 })
+    }
     return NextResponse.json({ error: 'There isn’t enough AI budget left for this.', code: 'AI_BUDGET_LOW' }, { status: 402 })
   } catch (error) {
     logger.error('[memory-suggestions] failed', { error: summarizeErrorForLog(error) })

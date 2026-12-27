@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { randomUUID } from 'node:crypto'
+import { FatalError } from 'workflow'
 import { authorizeBackground, chargeBackground, generateBackground } from '@/server/ai/background-text'
 import { getOverlayServerContext } from '@/server/bootstrap'
 import { readThreadModelLimits } from '@/server/chat/thread-memory/budget'
@@ -23,7 +24,7 @@ export async function suggestMemoriesFromImports({ userId, workspaceId, billingP
   userId: string
   workspaceId: string
   billingProgrammaticSubjectId?: string
-}): Promise<{ ok: true; suggestions: string[] } | { ok: false }> {
+}): Promise<{ ok: true; suggestions: string[] } | { ok: false; reason: 'budget' | 'model' }> {
   const words = await convex.query<Words>('chat/importedChats:ownWordsByServer', {
     serverSecret: getInternalApiSecret(), workspaceId, userId, maxCharacters: MAX_CHARACTERS,
   }, { throwOnError: true })
@@ -33,11 +34,16 @@ export async function suggestMemoriesFromImports({ userId, workspaceId, billingP
   const operationId = `memory.suggestions:${randomUUID()}`
   const request = { scope: { actorUserId: userId, workspaceId }, modelId: words.modelId, billingProgrammaticSubjectId }
   const [authorized, limits, saved] = await Promise.all([
-    authorizeBackground(request, operationId),
+    // Refused when the person's plan doesn't include their agent's model, as on Free without their own AI account.
+    authorizeBackground(request, operationId).catch((error: unknown) => {
+      if (FatalError.is(error)) return 'refused' as const
+      throw error
+    }),
     readThreadModelLimits(words.modelId, userId),
     getOverlayServerContext().memoryService.list({ scope: 'owner', userId, workspaceId }),
   ])
-  if (!authorized) return { ok: false }
+  if (authorized === 'refused') return { ok: false, reason: 'model' }
+  if (!authorized) return { ok: false, reason: 'budget' }
   const known = saved.slice(0, KNOWN_MEMORIES).map((memory) => memory.content)
   // Two characters a token leaves room for languages that take more tokens than English.
   const room = Math.min(MAX_CHARACTERS, Math.max(8_000, (limits.contextWindow - OUTPUT_TOKENS) * 2))

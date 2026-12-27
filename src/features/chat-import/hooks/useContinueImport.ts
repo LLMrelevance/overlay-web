@@ -7,6 +7,7 @@ import { toast } from '@overlay/ui/primitives'
 import { LOCAL_IMPORT_PREFIX } from '@overlay/desktop-bridge'
 import { api } from '../../../../convex/_generated/api'
 import { useLocalThreadOwner } from '@/components/desktop/useLocalThreads'
+import { useEnsurePersonalChief } from '@/hooks/use-agent-directory'
 import { useWorkspaceHref } from '@/hooks/use-workspace-href'
 import { newPrivateThreadId } from '@/shared/agents/private-threads'
 import { threadWorkErrorText } from '@/shared/agents/thread-work'
@@ -24,6 +25,8 @@ export function useContinueImport(workspaceId: string) {
   const buildWorkspaceHref = useWorkspaceHref()
   const bridge = useLocalChatsBridge()
   const owner = useLocalThreadOwner(workspaceId)
+  // Their agent is created on the first visit to Agents, which may not have happened yet.
+  useEnsurePersonalChief(true)
   const chief = useQuery(api.chat.importedChats.chief, { workspaceId })
   const cloudAllowed = useQuery(api.agents.threadMoves.cloudAllowed, { workspaceId })
   const continueInCloud = useMutation(api.chat.importedChats.continueInCloud)
@@ -65,5 +68,5 @@ export function useContinueImport(workspaceId: string) {
     }
   }, [bridge, chief, cloudAllowed, continueInCloud, open, owner, workspaceId])
 
-  return { start, starting, ready: chief !== undefined && cloudAllowed !== undefined, needsPlan, closePlan: () => setNeedsPlan(false) }
+  return { start, starting, ready: Boolean(chief) && cloudAllowed !== undefined, needsPlan, closePlan: () => setNeedsPlan(false) }
 }

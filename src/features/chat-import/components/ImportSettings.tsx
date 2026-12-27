@@ -8,12 +8,16 @@ import { useSettingsNavigate } from '@/components/settings/settings-location-con
 import { DesktopImportSettings } from '@/features/settings/components/DesktopImportSettings'
 import { DesktopSection } from '@/features/settings/components/DesktopSettingsParts'
 import { formatBytes } from '@/shared/storage/storage-limits'
+import { useAuthorization } from '@/components/providers/AuthorizationProvider'
+import { useEnsurePersonalChief } from '@/hooks/use-agent-directory'
 import { DESKTOP_DOWNLOAD_PATH } from '@/shared/web/latest-release'
 import { useExportImport } from '../hooks/useExportImport'
 import { useImportedHref, useLocalChatsBridge } from '../hooks/useImports'
 import { ComputerChats } from './ComputerChats'
 import { ExportFiles, ImportRow } from './ExportFiles'
 import { LearnFromChats } from './LearnFromChats'
+
+const SUGGESTIONS_NEED = { all: ['memory.use', 'models.use'] } as const
 
 /**
  * Settings → Import (internal/develop/chat-import.md): chats from other AI apps' export files on every surface; coding
@@ -25,6 +29,9 @@ export function ImportSettings() {
   const href = useImportedHref(activeWorkspaceId)
   const desktop = useLocalChatsBridge() !== null
   const imports = useExportImport(activeWorkspaceId)
+  const { allows } = useAuthorization()
+  // Suggested memories run on the person's own agent.
+  useEnsurePersonalChief(true)
   if (!activeWorkspaceId) return null
   const view = (source: ImportedChatSource) => navigate(href.list(source))
   const sizeBytes = (imports.overview?.sources ?? []).reduce((sum, source) => sum + source.sizeBytes, 0)
@@ -43,7 +50,7 @@ export function ImportSettings() {
         )}
       </DesktopSection>
       {/* Coding chats stay on this computer, so memories come only from export files. */}
-      {imports.overview?.sources.some(source => source.chats > 0) ? <DesktopSection title="Memories"><LearnFromChats /></DesktopSection> : null}
+      {imports.overview?.sources.some(source => source.chats > 0) && allows(SUGGESTIONS_NEED) ? <DesktopSection title="Memories"><LearnFromChats /></DesktopSection> : null}
       <DesktopImportSettings />
       {sizeBytes > 0 && imports.overview ? (
         <p className="px-1 text-xs text-(--muted-light)">

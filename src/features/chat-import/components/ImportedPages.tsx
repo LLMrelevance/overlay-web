@@ -84,8 +84,8 @@ function ImportedList({ workspaceId, initialSource }: { workspaceId: string; ini
 
   if (count === 0) return (
     <Page title="Imported">
-      <ChatSurfaceEmptyState title="No imported chats" description="Bring in your chats from ChatGPT, Claude, Gemini and coding apps." />
-      <div className="-mt-32 flex justify-center"><Button variant="secondary" size="sm" onClick={() => openSettings('/app/settings?section=import')}>Import chats</Button></div>
+      <ChatSurfaceEmptyState title="No imported chats" description="Bring in your chats from ChatGPT, Claude, Gemini and coding apps."
+        action={<Button variant="secondary" size="sm" onClick={() => openSettings('/app/settings?section=import')}>Import chats</Button>} />
     </Page>
   )
   return (

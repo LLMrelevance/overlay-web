@@ -36,7 +36,7 @@ export function scanExportFile(file: File, onProgress: (share: number) => void):
 /** Hands over the chosen chats one at a time; the next is read once `take` finishes. */
 export function readChosenChats(file: File, ids: readonly string[], take: (chat: ImportedChat) => Promise<void>): Promise<void> {
   return ask<void>({ kind: 'read', file, ids: [...ids] }, (message, worker, resolve, reject) => {
-    if (message.kind === 'chat') take(withPlainReplies(message.chat)).then(() => worker.postMessage({ kind: 'more' } satisfies ExportWorkerRequest), reject)
+    if (message.kind === 'chat') Promise.resolve().then(() => take(withPlainReplies(message.chat))).then(() => worker.postMessage({ kind: 'more' } satisfies ExportWorkerRequest), reject)
     if (message.kind === 'done') resolve()
   })
 }
