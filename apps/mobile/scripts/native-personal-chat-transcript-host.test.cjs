@@ -420,7 +420,7 @@ test('mounted host projects scoped capabilities and routes only current native r
   await focus()
   await act(async () => { await Promise.resolve() })
   let snapshot = lastTranscriptProps.snapshot
-  assert.deepEqual(lastTranscriptProps.dom, { style: { flex: 1, backgroundColor: theme.background } })
+  assert.deepEqual({ style: lastTranscriptProps.dom.style }, { style: { flex: 1, backgroundColor: theme.background } })
   assert.ok(snapshot.mountNonce)
   assert.ok(snapshot.focusNonce)
   assert.equal(snapshot.publicModelLabels[0].name, 'Public model')
@@ -885,4 +885,30 @@ test('resource handles retire permanently and public model projection copies onl
   assert.equal(JSON.stringify(videoSnapshot).includes('video-output-1'), false)
   assert.equal(JSON.stringify(videoSnapshot).includes('temporary-output-1'), false)
   assert.equal(JSON.stringify(videoSnapshot).includes('private.example'), false)
+})
+
+test('a page the system ends is replaced by one showing the current chat, once the app is in front', async () => {
+  const tree = await render()
+  await focus()
+  await readyCurrent()
+  const mounts = transcriptMounts
+  const nonce = lastTranscriptProps.snapshot.mountNonce
+  const view = makeView()
+  view.exchanges[0].user.text = 'Newest words'
+  await act(async () => { tree.update(React.createElement(Harness, { props: defaultProps({ view }) })) })
+
+  await emitAppState('background')
+  const gone = lastTranscriptProps.dom.onContentProcessDidTerminate
+  await act(async () => { gone(); gone(); await new Promise((resolve) => setTimeout(resolve, 20)) })
+  assert.equal(transcriptMounts, mounts, 'nothing is rebuilt behind the scenes')
+
+  await emitAppState('active')
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+  assert.equal(transcriptMounts, mounts + 1)
+  assert.notEqual(lastTranscriptProps.snapshot.mountNonce, nonce)
+  assert.match(JSON.stringify(lastTranscriptProps.snapshot.view), /Newest words/)
+  assert.equal(loadingVisible(tree), true)
+  await readyCurrent()
+  assert.equal(loadingVisible(tree), false)
+  await unmount(tree)
 })

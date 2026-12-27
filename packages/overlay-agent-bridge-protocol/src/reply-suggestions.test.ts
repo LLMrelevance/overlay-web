@@ -62,3 +62,18 @@ test('a misspelled tag on the answer’s last line is hidden at any stream split
   assert.equal(splitFollowUpText({ type: 'text', text: mention }).text, mention)
   assert.equal(splitFollowUpText({ type: 'text', text: 'The tag is <overlay-follow-ups>' }).text, 'The tag is <overlay-follow-ups>')
 })
+
+test('an empty tag inside a line hides itself and an answer the model then repeats', async () => {
+  const answer = '3. Millau Viaduct, France'
+  const raw = answer + '<overlay-followups>\n</overlay-followups>\n' + answer + '<overlay-followups>\n</overlay-followups>'
+  for (const deltas of [...Array.from({ length: raw.length + 1 }, (_, i) => [raw.slice(0, i), raw.slice(i)]), [...raw]]) {
+    const stream = new ReadableStream<LanguageModelV4StreamPart>({ start(controller) {
+      for (const delta of deltas) controller.enqueue({ type: 'text-delta', id: 'a', delta })
+      controller.enqueue({ type: 'text-end', id: 'a' })
+      controller.close()
+    } })
+    let text = ''
+    for await (const part of splitFollowUpStream(stream)) if (part.type === 'text-delta') text += part.delta
+    assert.equal(text, answer)
+  }
+})

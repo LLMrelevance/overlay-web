@@ -4,6 +4,8 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- A reply is no longer shown twice when a model writes an empty follow-up note and then repeats its whole answer.
+- On iPhone and iPad, a personal chat comes back by itself when the system ends the page that draws it, usually to free memory. It used to stay blank with a spinner until you left and reopened it.
 - Replies no longer end with a stray "[]" or box when a model misspells Overlay's private note of suggested follow-ups or puts it on the answer's last line.
 - On iPhone and iPad, a message is sent again by itself when the connection drops, and never shows as both sent and unsent. Pulling a conversation down closes the keyboard, conversations fade out under their header, and the welcome screen shows the Overlay logo and name.
 - iPad has a permanent sidebar laid out like the iPhone app: search, new and your picture on top, one list at a time, and Work, Agents, Chats, Files and the Workspace switch in a bar at the bottom. Automations, Apps and Activity sit under Work, and pages open beside it. From the next build.

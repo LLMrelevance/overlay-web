@@ -2,9 +2,10 @@ import type { LanguageModelV4CallOptions, LanguageModelV4StreamPart, LanguageMod
 
 const OPEN = '<overlay-follow-ups>'
 const CLOSE = '</overlay-follow-ups>'
-// Models sometimes drop the second hyphen or stay on the answer's last line. Inside a line, the list must follow.
+// Models sometimes drop the second hyphen or stay on the answer's last line. Inside a line, the list or the closing tag must follow.
 const LINE_TAG = /(?:^|\n)(<overlay-follow-?ups>)/
-const INLINE_TAG = /(<overlay-follow-?ups>)\s*\[/
+const INLINE_TAG = /(<overlay-follow-?ups>)\s*(?:\[|<\/overlay-follow-?ups>)/
+const UNSETTLED_TAG = /<overlay-follow-?ups>\s{0,8}(?:<[a-z/-]{0,20})?$/
 const CLOSING_TAG = /<\/overlay-follow-?ups>$/
 const OPEN_SPELLINGS = [OPEN, '<overlay-followups>']
 export const FOLLOW_UP_PART = 'overlay-follow-ups'
@@ -46,9 +47,12 @@ export function textFollowUps(part: unknown): string[] {
   return readFollowUps(text?.providerMetadata?.overlay?.followUps)
 }
 
-/** Text that may still turn into the tag, or a finished tag whose list may still follow. */
-function isTagStart(text: string): boolean {
-  return OPEN_SPELLINGS.some(tag => tag.startsWith(text)) || /^<overlay-follow-?ups>\s{0,8}$/.test(text)
+/** Where text starts that may still turn into the tag, or a finished tag whose list or end may still follow. */
+function unsettledAt(text: string): number {
+  const tag = UNSETTLED_TAG.exec(text)
+  if (tag) return tag.index
+  const last = text.lastIndexOf('<')
+  return last >= 0 && OPEN_SPELLINGS.some(spelling => spelling.startsWith(text.slice(last))) ? last : text.length
 }
 
 // Hold only a possible tag prefix during normal streaming. Nothing from the reserved trailer
@@ -75,8 +79,7 @@ class Trailer {
       this.trailer = text.slice(start.at + start.length, start.at + start.length + 4097)
       return text.slice(0, start.at)
     }
-    const last = text.lastIndexOf('<')
-    const held = last >= 0 && isTagStart(text.slice(last)) ? last : text.length
+    const held = unsettledAt(text)
     this.pending = text.slice(held)
     if (held > 0) this.lineStart = text[held - 1] === '\n'
     return text.slice(0, held)
