@@ -5,9 +5,11 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 ## Unreleased
 
 - On iPhone and iPad, a message is sent again by itself when the connection drops, and never shows as both sent and unsent. Pulling a conversation down closes the keyboard, conversations fade out under their header, and the welcome screen shows the Overlay logo and name.
-- iPad has a permanent sidebar with Work, Agents, Chats and Files, your live agents and chats, search and your account, instead of a bar of tabs. Pages open beside it rather than covering the whole screen. From the next build.
-- On iPhone and iPad, photos are made small enough to send in personal chats, and sent and generated pictures show in the conversation. Large photos used to fail with "Could not send", and pictures said "Preview unavailable".
-- On iPhone and iPad, replies in saved chats now arrive the same way as on the web, so they don't depend on one long connection staying open. Models from your own connected AI plans and keys can also be chosen there.
+- iPad has a permanent sidebar laid out like the iPhone app: search, new and your picture on top, one list at a time, and Work, Agents, Chats, Files and the Workspace switch in a bar at the bottom. Automations, Apps and Activity sit under Work, and pages open beside it. From the next build.
+- On iPhone and iPad, photos are made small enough to send in personal chats, and sent and generated pictures show in the conversation. Large photos used to fail with "Could not send", and pictures said "Preview unavailable". Generated videos now open with Play video, and videos opened from Files play instead of loading forever.
+- On iPhone and iPad, a message that was refused or lost now says no reply came back when you reopen the chat, and a workspace that has run out of credit is named as the reason. Before, the question sat there with nothing under it.
+- On iPhone and iPad, an image that could not be made says Failed instead of "Preview unavailable", and tasks show the assigned person's photo instead of initials.
+- On iPhone and iPad, replies in saved chats now arrive the same way as on the web, so they don't depend on one long connection staying open. Models from your own connected AI plans and keys can also be chosen there, each plan in its own labelled group.
 - Setting up a new account is now one short question per screen, with a Back button throughout, instead of an animated chat. Earlier answers are kept, and it still ends on Work with the first task.
 - A thread's hover card opens only when the pointer rests on that thread in the sidebar, and shows its full title. It used to open by itself when a new thread started.
 - The number beside Direct Messages counts only people you message there. It used to include every reply from agents' threads, and an empty list no longer offers "Load more".

@@ -39,16 +39,20 @@ const DARK_GREY = '#48484a'
 export function SwipeRow({
   leading = [],
   trailing = [],
+  width: rowWidth,
   children,
 }: {
   /** Revealed by swiping right. */
   leading?: SwipeAction[]
   /** Revealed by swiping left. */
   trailing?: SwipeAction[]
+  /** The row's width, when it isn't as wide as the page. */
+  width?: number
   children: React.ReactNode
 }) {
   const { theme } = useTheme()
-  const width = useContentWidth()
+  const contentWidth = useContentWidth()
+  const width = rowWidth ?? contentWidth
   const swipe = useRef<SwipeableMethods>(null)
   const translation = useRef<SharedValue<number> | null>(null)
   const full = width * 0.55
@@ -93,7 +97,7 @@ export function SwipeRow({
         }}
       >
         <View
-          style={{ backgroundColor: theme.background }}
+          style={{ backgroundColor: rowWidth ? theme.sidebarSurface : theme.background }}
           // A sideways drag takes the touch from the row, or letting go would also open it.
           // A tap on a row that is swiped open closes it, like Mail.
           onStartShouldSetResponderCapture={(event) => {

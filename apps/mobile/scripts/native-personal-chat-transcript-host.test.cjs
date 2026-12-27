@@ -861,7 +861,7 @@ test('resource handles retire permanently and public model projection copies onl
   const imageAsset = videoRegistry.currentAssets().find((asset) => asset.resourceId === 'image-output-1')
   assert.ok(videoAsset)
   assert.ok(imageAsset)
-  assert.equal(videoAsset.previewable, false)
+  assert.equal(videoAsset.previewable, true)
   assert.equal(imageAsset.previewable, true)
   assert.equal(videoRegistry.currentAssets().some((asset) => asset.resourceId === 'temporary-output-1'), false)
   const videoSnapshot = createNativeTranscriptDomSnapshot({
@@ -880,6 +880,7 @@ test('resource handles retire permanently and public model projection copies onl
   assert.equal(videoSnapshot.media[0].results[2].previewDataUrl, undefined)
   assert.deepEqual(videoSnapshot.assets.filter((asset) => asset.resourceKind === 'output').map((asset) => asset.handle), [
     videoSnapshot.media[0].results[0].assetHandle,
+    videoSnapshot.media[0].results[1].assetHandle,
   ])
   assert.equal(JSON.stringify(videoSnapshot).includes('video-output-1'), false)
   assert.equal(JSON.stringify(videoSnapshot).includes('temporary-output-1'), false)

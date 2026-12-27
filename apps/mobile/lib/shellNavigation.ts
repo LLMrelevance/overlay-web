@@ -24,11 +24,21 @@ export function showShellExtensions(
 
 const TABS = ['work', 'agents', 'chats', 'files', 'mode'] as const
 
+export type SidebarTab = Exclude<(typeof TABS)[number], 'mode'>
+
+const LIST_FOR: Record<string, SidebarTab> = {
+  work: 'work', automations: 'work', 'automation-edit': 'work', tools: 'work', activity: 'work',
+  agents: 'agents', agent: 'agents',
+  chats: 'chats', chat: 'chats', channel: 'chats',
+  files: 'files',
+}
+
 /**
- * Where the iPad sidebar is: which destination to mark, and whether the page is a tab itself or was opened over
- * the tabs. A conversation marks its own row, so it marks no destination.
+ * What the iPad sidebar does with a page: which list belongs beside it, and whether the page is a tab itself or was
+ * opened over the tabs. A direct message can be with a person or an agent, a file opens from anywhere, and settings
+ * belong to no list, so those leave the sidebar on the list it already shows.
  */
-export function sidebarSection(pathname: string): { tab: (typeof TABS)[number] | null; inTabs: boolean } {
-  const tab = TABS.find((name) => name === pathname.split('/')[1]) ?? null
-  return { tab, inTabs: tab !== null }
+export function sidebarSection(pathname: string): { list: SidebarTab | null; inTabs: boolean } {
+  const first = pathname.split('/')[1] ?? ''
+  return { list: LIST_FOR[first] ?? null, inTabs: TABS.some((name) => name === first) }
 }

@@ -102,6 +102,24 @@ test('groups explicit and legacy turns and gives assistant orphans an empty user
   assert.equal(legacyOrphan.user.text, '')
 })
 
+test('the note the server saves for an attachment stays out of the bubble', () => {
+  const { toNativeChatTranscriptView } = load('lib/toNativeChatTranscriptView.ts')
+  const [exchange] = toNativeChatTranscriptView([
+    user('photo-user', 'photo-turn', { content: 'What is in this photo?\n\n[Attached 1 image]' }),
+  ]).exchanges
+  assert.equal(exchange.user.text, 'What is in this photo?')
+})
+
+test('a picture that was never made shows as failed, not as a missing preview', () => {
+  const { toNativeChatTranscriptView } = load('lib/toNativeChatTranscriptView.ts')
+  const statusFor = (content) => toNativeChatTranscriptView([
+    user('image-user', 'image-turn', { contentType: 'image' }),
+    assistant('image-answer', 'image-turn', { content }),
+  ]).exchanges[0].media.results[0].status
+  assert.equal(statusFor('Generated 0 images for the prompt "a cat" using a/model. 1 generation failed.'), 'failed')
+  assert.equal(statusFor('Generated 1 image for the prompt "a cat" using a/model.'), 'completed')
+})
+
 test('empty and user-only transcripts are valid and old cached messages remain accepted', () => {
   const { toNativeChatTranscriptView } = load('lib/toNativeChatTranscriptView.ts')
   assert.deepEqual(clean(toNativeChatTranscriptView([])), { version: 1, exchanges: [] })

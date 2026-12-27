@@ -87,7 +87,6 @@ function useAgentComputer(workspaceId: string, agentId: string): AgentComputer |
   return computers.data?.find((computer) => computer.ownerType === 'agent' && computer.ownerId === agentId) ?? null
 }
 
-type ProviderScopedModel = ChatModel & { connectionScope?: 'personal' | 'workspace' }
 
 function Overview({ workspaceId, agent, save, conversationId }: SectionProps & { conversationId?: string }) {
   const { theme, isDark } = useTheme()
@@ -95,7 +94,7 @@ function Overview({ workspaceId, agent, save, conversationId }: SectionProps & {
   const ready = useNativeDataReady()
   const { capabilities, chatModels: allChatModels, uiSettings, isFeatureEnabled } = useAppSession()
   // A workspace agent works for everyone, so it never runs on one person's own subscription.
-  const chatModels = useMemo(() => modelsForAgentVisibility<ProviderScopedModel>(allChatModels, agent.visibility), [allChatModels, agent.visibility])
+  const chatModels = useMemo(() => modelsForAgentVisibility<ChatModel>(allChatModels, agent.visibility), [allChatModels, agent.visibility])
   const [threadsOpen, setThreadsOpen] = useState(false)
   const [modelOpen, setModelOpen] = useState(false)
   const [allModels, setAllModels] = useState(false)
@@ -320,7 +319,7 @@ function Overview({ workspaceId, agent, save, conversationId }: SectionProps & {
         {allModels ? (
           <Group inset={16}>
             {[...chatModels].sort((a, b) => a.name.localeCompare(b.name)).map((model) => (
-              <GroupRow key={model.id} title={model.name} chosen={model.id === agent.modelId} chevron={false}
+              <GroupRow key={model.id} title={model.name} detail={model.connectionName} chosen={model.id === agent.modelId} chevron={false}
                 onPress={() => { setModelOpen(false); setAllModels(false); void save({ modelId: model.id || defaultAgentModelId(chatModels) }) }} />
             ))}
           </Group>

@@ -1997,11 +1997,13 @@ function ChatScreenOwner({
           setMentions(sentMentions)
           setReplyContext(sentReply)
         }
-        const reason = refusal.needsPlan && needsPlan
-          ? `${activeWorkspace?.name ?? 'This workspace'} needs a plan to chat. Your draft is saved.`
+        const name = activeWorkspace?.name ?? 'This workspace'
+        const reason = refusal.needsPlan
+          ? needsPlan ? `${name} needs a plan to chat. Your draft is saved.` : `${name} is out of credit, so nothing can run. Your draft is saved.`
           : refusal.reason
         setAttachmentError(reason ?? 'Could not send. Your draft is ready to retry.')
-        setPlanError(refusal.needsPlan ? reason ?? null : null)
+        // A workspace that already has a plan has none to choose here.
+        setPlanError(refusal.needsPlan && needsPlan ? reason ?? null : null)
         return
       }
       pendingTurn.current = null

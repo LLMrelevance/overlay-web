@@ -35,7 +35,7 @@ export function FaceCluster({ faces, size = ROW_AVATAR }: { faces: readonly Reac
 }
 
 /** One agent or conversation in a list: picture, name, what was last said, when, and how much of it is new. */
-export function ConversationRow({ avatar, title, role, line, at, live = false, unread = 0, pinned = false, onPress, onHold }: {
+export function ConversationRow({ avatar, title, role, line, at, live = false, unread = 0, pinned = false, selected = false, onPress, onHold }: {
   avatar: React.ReactNode
   title: string
   /** What an agent is for, beside its name. */
@@ -46,6 +46,8 @@ export function ConversationRow({ avatar, title, role, line, at, live = false, u
   live?: boolean
   unread?: number
   pinned?: boolean
+  /** Open beside the list, on iPad. */
+  selected?: boolean
   onPress: () => void
   onHold: () => void
 }) {
@@ -56,12 +58,13 @@ export function ConversationRow({ avatar, title, role, line, at, live = false, u
       accessibilityRole="button"
       accessibilityLabel={[title, role, line, time, unread ? `${unread} unread` : '', pinned ? 'pinned' : ''].filter(Boolean).join(', ')}
       accessibilityHint="Hold for more"
+      accessibilityState={{ selected }}
       onPress={onPress}
       onLongPress={onHold}
       delayLongPress={350}
       style={({ pressed }) => ({
         minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 11,
-        backgroundColor: pressed ? theme.surfaceSubtle : 'transparent',
+        backgroundColor: pressed || selected ? theme.surfaceSubtle : 'transparent',
       })}
     >
       {avatar}

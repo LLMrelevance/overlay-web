@@ -10,6 +10,7 @@ import { updateRoomParticipantState } from '../../services/collaborationService'
 import { ConversationRow, ROW_AVATAR } from '../chat/ConversationRow'
 import { MessageSheet } from '../chat/MessageSheet'
 import { AgentAvatar } from '../shell/AgentAvatar'
+import { SIDEBAR_BAR_SPACE, type SidebarList } from '../shell/sidebarList'
 
 /**
  * What an agent is, beside its name: the workspace's Overlay agent and your
@@ -17,12 +18,13 @@ import { AgentAvatar } from '../shell/AgentAvatar'
  */
 export { agentRoleLine }
 
-/** Agents tab: every agent as a conversation, the most recent first. */
-export function AgentDirectoryView({ agents, workspaceId, theme, dark, onOpen, onThreads, onProfile }: {
+/** Agents tab: every agent as a conversation, the most recent first. The iPad sidebar shows the same list. */
+export function AgentDirectoryView({ agents, workspaceId, theme, dark, sidebar, onOpen, onThreads, onProfile }: {
   agents: AgentRecord[]
   workspaceId: string | null
   theme: Theme
   dark: boolean
+  sidebar?: SidebarList
   /** Opens the thread the row shows, or the agent's first one. */
   onOpen: (agent: AgentRecord, conversationId?: string) => void
   onThreads: (agent: AgentRecord) => void
@@ -39,19 +41,21 @@ export function AgentDirectoryView({ agents, workspaceId, theme, dark, onOpen, o
       <FlatList
         data={rows}
         keyExtractor={(row) => row.id}
-        contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentInsetAdjustmentBehavior={sidebar ? 'never' : 'automatic'}
+        style={{ backgroundColor: sidebar ? theme.sidebarSurface : theme.background }}
+        contentContainerStyle={{ paddingBottom: sidebar ? SIDEBAR_BAR_SPACE : 32 }}
         renderItem={({ item }) => (
           <ConversationRow
             avatar={<AgentAvatar agent={item.agent} dark={dark} foreground={theme.foreground} size={ROW_AVATAR} working={item.live} />}
             title={item.agent.name}
-            role={agentRoleTag(item.agent)}
+            // The sidebar is too narrow for a name and a tag.
+            role={sidebar ? undefined : agentRoleTag(item.agent)}
             line={item.line}
             at={item.at || undefined}
             live={item.live}
             unread={item.unread}
             pinned={pinned.has(item.id)}
+            selected={Boolean(sidebar?.openId) && sidebar?.openId === item.conversationId}
             onPress={() => { hapticSelect(); onOpen(item.agent, item.conversationId) }}
             onHold={() => { hapticSelect(); setHeldId(item.id) }}
           />

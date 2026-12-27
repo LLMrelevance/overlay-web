@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Alert, FlatList, ScrollView, View } from 'react-native'
-import { Stack, useRouter } from 'expo-router'
+import { Stack, useRouter, type Href } from 'expo-router'
 import { useTheme } from '../../hooks/useTheme'
 import { useWorkspace } from '../../contexts/WorkspaceContext'
 import { useMode } from '../../contexts/ModeContext'
 import { useAgentDirectory } from '../../hooks/useAgentDirectory'
+import { SIDEBAR_WIDTH } from '../../hooks/useContentWidth'
 import { useChatRows } from '../../hooks/useConversationRows'
 import type { ConversationPreview } from '../../hooks/usePreviews'
 import { previewLine } from '../../lib/conversationOrder'
@@ -18,6 +19,7 @@ import { MemberAvatar } from '../identity/IdentityAvatar'
 import { TabToolbar } from '../navigation/nativeHeader'
 import { AgentAvatar, type AgentAvatarIdentity } from '../shell/AgentAvatar'
 import { T } from '../shell/primitives'
+import { SIDEBAR_BAR_SPACE, type SidebarList } from '../shell/sidebarList'
 import type { SidebarChat } from '../shell/SidebarView'
 import { SkeletonRows } from '../ui/Skeleton'
 import { SwipeRow, type SwipeAction } from '../ui/SwipeRow'
@@ -25,9 +27,11 @@ import { ConversationRow, FaceCluster, ROW_AVATAR, SymbolAvatar } from './Conver
 import { MessageSheet, type SheetAction } from './MessageSheet'
 import { RoomConfirmDialog, type RoomConfirmation } from './RoomSheets'
 
-/** Chats tab: people, channels and your own chats in one list, the most recent first. */
-export function ChatsScreen(): React.ReactElement {
+/** Chats tab: people, channels and your own chats in one list, the most recent first. The iPad sidebar shows the same list. */
+export function ChatsScreen({ sidebar }: { sidebar?: SidebarList } = {}): React.ReactElement {
+  const inset = sidebar ? 'never' : 'automatic'
   const { theme, isDark } = useTheme()
+  const background = sidebar ? theme.sidebarSurface : theme.background
   const router = useRouter()
   const { activeWorkspaceId } = useWorkspace()
   const [confirmation, setConfirmation] = useState<RoomConfirmation | null>(null)
@@ -53,7 +57,9 @@ export function ChatsScreen(): React.ReactElement {
 
   const open = (chat: SidebarChat) => {
     hapticSelect()
-    router.push((chat.kind === 'personal' ? `/chat/${chat.id}` : `/${chat.kind}/${chat.id}`) as never)
+    const href = (chat.kind === 'personal' ? `/chat/${chat.id}` : `/${chat.kind}/${chat.id}`) as Href
+    if (sidebar) sidebar.show(href)
+    else router.push(href)
   }
   const newChat = () => router.push(newChatRoute() as never)
   const newMessage = () => router.push('/new-message')
@@ -122,7 +128,7 @@ export function ChatsScreen(): React.ReactElement {
 
   return (
     <>
-      <TabToolbar>
+      {sidebar ? null : <TabToolbar>
         {mode === 'workspace' ? (
           <Stack.Toolbar.Menu icon="plus" accessibilityLabel="New">
             <Stack.Toolbar.MenuAction icon="bubble.left" onPress={newChat}>
@@ -136,11 +142,11 @@ export function ChatsScreen(): React.ReactElement {
             </Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
         ) : <Stack.Toolbar.Button icon="plus" accessibilityLabel="New chat" onPress={newChat} />}
-      </TabToolbar>
+      </TabToolbar>}
       {!rows.length ? (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: theme.background }}>
+        <ScrollView contentInsetAdjustmentBehavior={inset} style={{ backgroundColor: background }}>
           {loading ? <View style={{ paddingHorizontal: 18, paddingTop: 18 }}><SkeletonRows rows={8} /></View> : (
-            <View style={{ alignItems: 'center', gap: 8, paddingTop: 170, paddingHorizontal: 40 }}>
+            <View style={{ alignItems: 'center', gap: 8, paddingTop: sidebar ? 120 : 170, paddingHorizontal: sidebar ? 24 : 40 }}>
               <T style={{ color: theme.foreground, fontSize: 24, fontFamily: 'GeistMedium', letterSpacing: -0.5 }}>{error ? 'Chats could not load' : 'No chats yet'}</T>
               <T style={{ color: theme.muted, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
                 {error ? 'Check your connection. They show up here once you are back online.' : mode === 'workspace' ? 'Tap + to message someone or start a chat.' : 'Tap + to start one.'}
@@ -152,12 +158,12 @@ export function ChatsScreen(): React.ReactElement {
         <FlatList
           data={rows}
           keyExtractor={(row) => row.id}
-          contentInsetAdjustmentBehavior="automatic"
-          style={{ backgroundColor: theme.background }}
-          contentContainerStyle={{ paddingBottom: 32 }}
+          contentInsetAdjustmentBehavior={inset}
+          style={{ backgroundColor: background }}
+          contentContainerStyle={{ paddingBottom: sidebar ? SIDEBAR_BAR_SPACE : 32 }}
           initialNumToRender={12}
           renderItem={({ item }) => (
-            <SwipeRow trailing={swipeActions(item.chat)}>
+            <SwipeRow trailing={swipeActions(item.chat)} width={sidebar ? SIDEBAR_WIDTH : undefined}>
               <ConversationRow
                 avatar={<ChatAvatar chat={item.chat} preview={item.preview} agents={agentsById} dark={isDark} />}
                 title={item.title}
@@ -166,6 +172,7 @@ export function ChatsScreen(): React.ReactElement {
                 live={item.preview?.working}
                 unread={item.unread}
                 pinned={pinned.has(item.id)}
+                selected={sidebar?.openId === item.id}
                 onPress={() => open(item.chat)}
                 onHold={() => { hapticSelect(); setHeldId(item.id) }}
               />

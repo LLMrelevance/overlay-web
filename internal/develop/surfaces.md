@@ -162,8 +162,11 @@ the hybrid. Signed desktop releases install without a restored cache.
   tool name or its JSON.
 - **iPad has a permanent sidebar** (`components/shell/PermanentSidebar.tsx`), shown by `AppShell` when `useIsSidebarPermanent()`
   is true, in place of the tab bar. Sign-in, setup and sheets still take the whole screen. A page is narrower than the window
-  there, so measure with `useContentWidth()`, never `useWindowDimensions().width`. The sidebar and the Agents and Chats tabs
-  share their rows through `hooks/useConversationRows.ts`.
+  there, so measure with `useContentWidth()`, never `useWindowDimensions().width`. It is laid out like the iPhone
+  app: one list at a time over a floating bar. Agents and Chats are the tab screens themselves, given a `sidebar` prop
+  (`components/shell/sidebarList.ts`), and picking a list never moves the page. `sidebarSection` says which list a page belongs to.
+- **Mobile video and sound need scripts on** in `NativeFileView`: iOS's own player controls are scripts, and without them the file
+  never starts. Documents keep them off.
 - **Mobile saved chats read live replies from Convex** (`liveTransport: 'convex'`), like web. Only temporary chats, which save
   nothing, stream over the request.
 - **Mobile transcript pictures go by key.** The web view gets a picture's place (`lib/transcriptPictures.ts`), never its

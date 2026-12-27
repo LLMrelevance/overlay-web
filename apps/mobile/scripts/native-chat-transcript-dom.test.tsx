@@ -500,6 +500,21 @@ test('sent and generated pictures are asked for by key, drawn, opened, and offer
   await runAct(async () => { renderer.unmount() })
 })
 
+test('a question nothing answered says so, once a reply would have started', async () => {
+  installDomShims()
+  const exchange = makeView().exchanges[0]!
+  const shown = async (createdAt: number) => {
+    const view = { ...makeView(), exchanges: [{ ...exchange, user: { ...exchange.user, createdAt }, responses: [] }] }
+    let renderer!: ReturnType<typeof create>
+    await runAct(async () => { renderer = create(<NativeSharedTranscript snapshot={snapshot(view)} onAction={async () => ({ ok: true })} onReady={() => {}} />) })
+    const text = renderedText(renderer.toJSON())
+    await runAct(async () => { renderer.unmount() })
+    return text
+  }
+  assert.match(await shown(Date.now() - 10 * 60_000), /No reply came back/)
+  assert.doesNotMatch(await shown(Date.now()), /No reply came back/)
+})
+
 test('snapshot delivery epoch is a bounded plain number in the serialized contract', () => {
   const view = makeView()
   const snapshotAtEpoch = snapshot(view, { deliveryEpoch: 42 })
@@ -3849,7 +3864,7 @@ test('prepared image bytes are scoped to matching image outputs and never reach 
   await runAct(async () => { videoRenderer = create(<NativeSharedTranscript snapshot={videoSnapshot} onAction={async () => ({ ok: true })} onReady={() => {}} />) })
   assert.equal(videoRenderer.root.findAllByProps({ controls: true }).length, 0)
   assert.equal(videoRenderer.root.findAllByProps({ 'data-native-media-preview': 'image' }).length, 0)
-  assert.match(renderedText(videoRenderer.toJSON()), /Preview unavailable in transcript/)
+  assert.match(renderedText(videoRenderer.toJSON()), /Play video/)
   await runAct(async () => { videoRenderer.unmount() })
 })
 

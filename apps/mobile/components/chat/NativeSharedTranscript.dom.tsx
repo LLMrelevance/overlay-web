@@ -12,7 +12,7 @@ import { MessageScroller, MessageScrollerContent, MessageScrollerProvider, Messa
 import { Button } from '../../../../packages/overlay-ui/src/primitives'
 import { DelayedTooltip } from '../../../../packages/overlay-ui/src/components/overlays/DelayedTooltip'
 import { PlatformActionsProvider } from '../../../../packages/overlay-ui/src/platform-actions'
-import { ChevronDown, ChevronLeft, ChevronRight, Eye, Reply } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Eye, Play, Reply } from 'lucide-react'
 import { ChatExchange } from '../../../../packages/overlay-chat-react/src/components/transcript/ChatExchange'
 import { ChatTranscript } from '../../../../packages/overlay-chat-react/src/components/transcript/ChatTranscript'
 import type { ChatTranscriptPresentation } from '../../../../packages/overlay-chat-react/src/components/transcript/ChatTranscript'
@@ -417,14 +417,20 @@ function NativePicture({ label, load, open }: { label: string; load: () => Promi
 }
 
 function NativeMediaPlaceholder({
+  type,
   asset,
   supported,
   open,
 }: {
+  type: NativeTranscriptPresentationMediaResult['type']
   asset?: NativeTranscriptPresentationAsset
   supported: boolean
   open: (handle: string) => void
 }) {
+  // A video plays in the app's own file page, one tap away.
+  if (type === 'video' && asset && supported) {
+    return <Button variant="secondary" type="button" aria-label="Open generated video" onClick={() => open(asset.handle)}><Play size={14} />Play video</Button>
+  }
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-(--border) bg-(--surface-subtle) px-3 py-2 text-sm text-(--muted)" aria-label="Media preview unavailable in transcript">
       <span>Preview unavailable in transcript</span>
@@ -481,7 +487,7 @@ function NativeMediaRows({
     return <div className="flex items-center justify-between gap-2" data-native-media-empty="true"><span className="text-sm text-(--muted)">This couldn’t be created. Try again.</span>{canReply ? <NativeMediaReplyButton label="Reply to prompt" onReply={() => onReply()} /> : null}</div>
   }
   return (
-    <div className="space-y-3" aria-label="Media results">
+    <div className="mt-2 space-y-3" aria-label="Media results">
       {media.results.map((result, index) => {
         const asset = result.assetHandle
           ? assets.find((item) => item.exchangeId === media.exchangeId && item.resourceKind === 'output' && item.handle === result.assetHandle)
@@ -489,14 +495,14 @@ function NativeMediaRows({
         const showImage = result.type === 'image' && result.status === 'completed' && Boolean(result.previewDataUrl)
         const statusSlot = sharedMediaStatusResult(result)
         return (
-          <div key={`${media.exchangeId}-media-result-${index}`} className="flex flex-wrap items-center gap-2" data-native-media-result={index} data-native-media-status={result.status} data-native-media-type={result.type}>
+          <div key={`${media.exchangeId}-media-result-${index}`} className={result.type === 'image' ? 'flex flex-col items-start gap-1' : 'flex flex-wrap items-center gap-2'} data-native-media-result={index} data-native-media-status={result.status} data-native-media-type={result.type}>
             {showImage
               ? <img src={result.previewDataUrl} alt="Generated image preview" data-native-media-preview="image" className="max-h-60 max-w-full rounded-lg border border-(--border) object-contain" />
               : statusSlot
                 ? <MediaSlotOutput genType={statusSlot.type} modelName={statusSlot.modelUsed ? publicModelLabelById.get(statusSlot.modelUsed) ?? statusSlot.modelUsed : ''} result={statusSlot} />
                 : loadOutput && asset && result.type === 'image' && result.status === 'completed'
                   ? <NativePicture key={asset.handle} label="Generated image" load={() => loadOutput(asset.handle)} open={canOpenAsset ? () => openAsset(asset.handle) : undefined} />
-                : <NativeMediaPlaceholder asset={asset} supported={Boolean(asset && canOpenAsset && result.status === 'completed')} open={openAsset} />}
+                : <NativeMediaPlaceholder type={result.type} asset={asset} supported={Boolean(asset && canOpenAsset && result.status === 'completed')} open={openAsset} />}
             {canReply ? <NativeMediaReplyButton label={result.status === 'completed' && result.assetHandle ? 'Reply to generated media' : 'Reply to prompt'} onReply={() => onReply(result)} /> : null}
           </div>
         )
@@ -504,6 +510,14 @@ function NativeMediaRows({
       {media.omittedResultCount > 0 ? <p data-native-media-overflow={media.omittedResultCount} className="text-xs text-(--muted)">Additional media results not shown: {media.omittedResultCount}</p> : null}
     </div>
   )
+}
+
+/** A reply starts within seconds, so a question still alone after this long was refused or lost. */
+const UNANSWERED_AFTER_MS = 2 * 60_000
+
+function wentUnanswered(exchange: ChatTranscriptExchangeView): boolean {
+  const sentAt = exchange.user.createdAt
+  return !exchange.responses.length && sentAt !== undefined && Date.now() - sentAt > UNANSWERED_AFTER_MS
 }
 
 function reconcileSelectedResponseIds(
@@ -1391,8 +1405,9 @@ function ScopedNativeSharedTranscript({ snapshot, textSize, onAction, onReady, o
                 />
               </PlatformActionsProvider>
             </div> : null}
+            {!response && wentUnanswered(exchange) ? <p className="text-sm text-(--muted)" data-native-unanswered="true">No reply came back. Send it again to retry.</p> : null}
             {pictureRow('response')}
-            {snapshot.unavailablePreviews.filter((item) => item.exchangeId === exchange.id).map((item, index) => <NativeMediaPlaceholder key={`${exchange.id}-unavailable-${index}`} supported={false} open={() => {}} asset={{ handle: '', exchangeId: item.exchangeId, label: item.label, resourceKind: 'file' }} />)}
+            {snapshot.unavailablePreviews.filter((item) => item.exchangeId === exchange.id).map((item, index) => <NativeMediaPlaceholder key={`${exchange.id}-unavailable-${index}`} type="unsupported" supported={false} open={() => {}} asset={{ handle: '', exchangeId: item.exchangeId, label: item.label, resourceKind: 'file' }} />)}
             {fileAssets.length || exchange.user.documentNames.length ? <div className="flex flex-wrap gap-2" aria-label="Attachments">
               {fileAssets.map((asset) => <span key={asset.handle} className="inline-flex items-center gap-2 rounded border border-(--border) px-2 py-1 text-xs text-(--muted)">{asset.previewDataUrl ? <img src={asset.previewDataUrl} alt="" className="h-8 w-8 object-cover" /> : null}{asset.label}{supported('open-asset') ? <Button variant="ghost" type="button" onClick={() => openAsset(exchange.id, asset.handle)}>Open preview</Button> : null}</span>)}
             </div> : null}

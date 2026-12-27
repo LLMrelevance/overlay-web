@@ -61,6 +61,7 @@ import {
 import { columnsByStatus, sortByRank } from '../../../../src/shared/work/query'
 import { hapticImpact } from '../../lib/haptics'
 import { IconButton, T } from '../shell/primitives'
+import { MemberAvatar } from '../identity/IdentityAvatar'
 import { AgentAvatar } from '../shell/AgentAvatar'
 import { CreatureEmpty } from '../creatures/CreatureEmpty'
 import { NativeSegmented } from '../navigation/NativeSegmented'
@@ -147,32 +148,13 @@ export function WorkAvatar({
         size={size}
       />
     )
+  if (person) return <MemberAvatar name={person.displayName} photoUrl={person.photoUrl} size={size} />
+  // Unassigned is a dashed circle, as on web.
   return (
     <View
-      accessibilityLabel={person?.displayName ?? 'Unassigned'}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-        // Unassigned is a dashed circle, as on web.
-        ...(person
-          ? { backgroundColor: theme.surfaceSubtle }
-          : { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: theme.muted }),
-      }}
-    >
-      <T style={{ color: theme.muted, fontSize: size * 0.375 }}>
-        {person
-          ? person.displayName
-              .trim()
-              .split(/\s+/)
-              .map((part) => part[0])
-              .slice(0, 2)
-              .join('')
-          : ''}
-      </T>
-    </View>
+      accessibilityLabel="Unassigned"
+      style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.muted }}
+    />
   )
 }
 

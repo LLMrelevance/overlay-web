@@ -19,10 +19,13 @@ export function useShellChats(workspaceId: string | null, scope: 'personal' | 'w
     let personal: SidebarChat[] = []
     let rooms: SidebarChat[] = []
     let notifications: Array<{ conversationId?: string; readAt?: number }> = []
-    const emit = () => {
+    // Your own chats, and in Workspace the people and channels too: an empty list means nothing until both are in.
+    const waiting = new Set(scope === 'workspace' ? ['personal', 'rooms'] : ['personal'])
+    const emit = (from?: 'personal' | 'rooms') => {
       if (active) {
+        if (from) waiting.delete(from)
         setChats(withUnreadActivity([...personal, ...rooms], notifications))
-        setLoading(false)
+        setLoading(waiting.size > 0)
         setError(null)
       }
     }
@@ -48,7 +51,7 @@ export function useShellChats(workspaceId: string | null, scope: 'personal' | 'w
           unread: chat.unread,
           at: chat.lastModified,
         }))
-        emit()
+        emit('personal')
       },
       fail,
     )
@@ -64,7 +67,7 @@ export function useShellChats(workspaceId: string | null, scope: 'personal' | 'w
                 kind: room.conversationType,
                 at: room.lastModified,
               }))
-              emit()
+              emit('rooms')
             },
             fail,
           )

@@ -222,3 +222,8 @@ body {
   padding: 10px 15px;
   font-size: inherit;
 }
+
+/* A wrapped line in a list starts under the words above it, not under the bullet. */
+[data-chat-transcript] .markdown-content :is(ul, ol) {
+  list-style-position: outside;
+}

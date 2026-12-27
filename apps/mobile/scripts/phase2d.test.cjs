@@ -65,6 +65,8 @@ test('picker matches web: mode tabs, Recommended with Auto, rail of groups, star
   const { ModelPicker, pickerSections } = load('components/chat/ModelPicker.tsx', mocks)
   const calls = [], props = { theme: {}, models: [{ id: 'm', name: 'Plain', provider: 'openai' }, { id: 'n', name: 'Paid', provider: 'google', cost: 2 }], favoriteIds: [], selectedId: 'm', onFavorite: id => calls.push(id), onSelect: (...args) => calls.push(args), onAuto: () => calls.push('auto'), isLocked: model => (model.cost ?? 0) > 0 }
   assert.deepEqual(clean(pickerSections(props.models, ['n'], ['m']).map(section => [section.label, section.models.map(model => model.id)])), [['Recommended', ['m']], ['Favorites', ['n']], ['OpenAI', ['m']], ['Google', ['n']]])
+  const subscribed = [...props.models, { id: 'byok/c1/m', name: 'Plain', provider: 'openai', connectionName: 'Codex', subscription: { connectionId: 'c1', scopeLabel: 'Personal' } }]
+  assert.deepEqual(clean(pickerSections(subscribed, [], ['m']).map(section => [section.label, section.models.map(model => model.id)])), [['Recommended', ['m']], ['Favorites', []], ['Codex subscription', ['byok/c1/m']], ['OpenAI', ['m']], ['Google', ['n']]])
   const all = nodes(ModelPicker(props))
   assert.equal(JSON.stringify(all.find(node => node.type === 'NativeSegmented').props.options.map(option => option.value)), '["text","image","video"]')
   const buttons = all.filter(node => node.props?.accessibilityRole === 'button')

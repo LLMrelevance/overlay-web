@@ -341,7 +341,8 @@ function userView(message: Message | null, turnId: string): ChatTranscriptUserVi
       replyThread: null,
     }
   }
-  const { bodyText, docNames } = splitUserDisplayText(message.content)
+  // The server notes attachments in the saved text ("[Attached 1 image]"); the picture itself already says that.
+  const { bodyText, docNames } = splitUserDisplayText(message.content.replace(/\[Attached [^\]]*\]/g, ''))
   const indexedAttachments = (message.indexedAttachments ?? []).map((attachment) => ({
     name: attachment.name,
     fileIds: [...attachment.fileIds],
@@ -411,7 +412,8 @@ function mediaView(
     const userMessage = messages.find((message) => message?.role === 'user' && message.turnId === turnId)
     const assistantMessage = messages.find((message) => message?.role === 'assistant' && message.turnId === turnId)
     if (!userMessage || !assistantMessage) return null
-    const failed = assistantMessage.status === 'error' || assistantMessage.status === 'interrupted' ||
+    // A finished turn that made nothing is saved as "Generated 0 images…", with no output to say so.
+    const failed = /^Generated 0 /.test(assistantMessage.content) || assistantMessage.status === 'error' || assistantMessage.status === 'interrupted' ||
       assistantMessage.responses?.some(response => response.status === 'error' || response.status === 'interrupted') === true
     const generating = assistantMessage.isStreaming || assistantMessage.responses?.some(response => response.isLoading) === true
     const modelUsed = assistantMessage.responses?.find(response => response.modelId)?.modelId ?? assistantMessage.selectedModelId ?? assistantMessage.modelId
