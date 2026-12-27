@@ -4,6 +4,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- A follow-up message to an agent working on a delegated task now ends with a clear reason when the workspace is out of budget. Overlay used to retry it every minute without end, and later messages in that thread waited behind it.
 - There is now one centered Welcome page everywhere and no separate Create account. Enter your email and the six-digit code we send you, or use Google, Apple or Microsoft; a new email gets an account and setup, and a known one goes straight in. Passwords still work for people who have one, and old sign-up links open the same page.
 - Setup no longer suggests your email address as your name when you join with an email code.
 - Setting a new password now asks for the 10 characters we really require, and says why a password was turned down instead of only "Failed to reset password".
