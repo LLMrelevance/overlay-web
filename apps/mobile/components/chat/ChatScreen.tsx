@@ -364,6 +364,9 @@ function ChatScreenOwner({
   const { entitlements, chatModels, connectedModelsLoaded, imageModels, videoModels, uiSettings, capabilities } = useAppSession()
   const { isAuthenticated, isLoading: isAuthLoading, user } = useAuth()
   const { favoriteIds, toggleFavorite } = useFavoriteModels(user?.id)
+  const userId = user?.id
+  const loadPicture = useCallback((url: string, workspaceId: string) =>
+    userId ? loadTranscriptPicture(url, workspaceId, userId) : Promise.reject(new Error('Sign in to see this picture.')), [userId])
   const [autoSelected, setAutoSelected] = useState(true)
   const nativeReady = useNativeDataReady()
   const { activeWorkspaceId, activeWorkspace } = useWorkspace()
@@ -2383,7 +2386,7 @@ function ChatScreenOwner({
                   onReply={handleTranscriptReply}
                   onJumpToReply={handleTranscriptJump}
                   onSaveDraft={handleNativeSaveDraft}
-                  loadPicture={loadTranscriptPicture}
+                  loadPicture={loadPicture}
                 />
                 <TopFade />
               </View>

@@ -292,3 +292,25 @@ test('a chat saved with a subscription model waits for the subscriptions and nev
   assert.equal(savedChatModel([hosted], connected.id, true), undefined)
   assert.equal(savedChatModel([hosted], 'gone-model', false), undefined)
 })
+
+test('a picture is kept only for the account that loaded it, and its full download is removed', async () => {
+  let asked = 0
+  const deleted = []
+  const image = { width: 10, height: 10, saveAsync: async () => ({ base64: 'UE5H' }) }
+  const { loadTranscriptPicture } = load('services/transcriptPictureLoader.ts', {
+    'expo-file-system': { File: class { constructor(uri) { this.uri = uri } delete() { deleted.push(this.uri) } } },
+    'expo-image-manipulator': { ImageManipulator: { manipulate: () => ({ resize() {}, renderAsync: async () => image }) }, SaveFormat: { WEBP: 'webp' } },
+    '../lib/cachedFile': { writeCacheFile: () => 'file:///cache/full' },
+    './appApi': { appRequest: async () => { asked += 1; return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) } } },
+    './appConfig': { AUTH_BASE_URL: 'https://isolated.invalid' },
+  }, { URL, Uint8Array })
+  const url = '/api/v1/files/one/content'
+  await loadTranscriptPicture(url, 'ws', 'first')
+  await loadTranscriptPicture(url, 'ws', 'first')
+  assert.equal(asked, 1)
+  await loadTranscriptPicture(url, 'ws', 'second')
+  assert.equal(asked, 2)
+  await loadTranscriptPicture(url, 'ws', 'first')
+  assert.equal(asked, 3)
+  assert.deepEqual(deleted, Array(3).fill('file:///cache/full'))
+})

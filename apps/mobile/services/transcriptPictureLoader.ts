@@ -16,6 +16,7 @@ const MAX_AT_ONCE = 2
 let running = 0
 const queue: Array<() => void> = []
 const loaded = new Map<string, Promise<string>>()
+let loadedFor: string | null = null
 
 async function download(url: string, workspaceId: string): Promise<string> {
   const target = new URL(url, AUTH_BASE_URL)
@@ -67,9 +68,16 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** A picture ready to draw in the transcript. Kept, so scrolling back or reopening a chat doesn't download it again. */
-export function loadTranscriptPicture(url: string, workspaceId: string): Promise<string> {
-  const key = `${workspaceId}\n${url}`
+/**
+ * A picture ready to draw in the transcript. Kept, so scrolling back or reopening a chat doesn't download it again.
+ * Only for the account that loaded it: another one signing in on this device must pass the server's own check.
+ */
+export function loadTranscriptPicture(url: string, workspaceId: string, userId: string): Promise<string> {
+  if (loadedFor !== userId) {
+    loaded.clear()
+    loadedFor = userId
+  }
+  const key = `${userId}\n${workspaceId}\n${url}`
   const known = loaded.get(key)
   if (known) return known
   const pending = inTurn(() => prepare(url, workspaceId))
