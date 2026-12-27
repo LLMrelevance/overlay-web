@@ -18,23 +18,23 @@ const queue: Array<() => void> = []
 const loaded = new Map<string, Promise<string>>()
 let loadedFor: string | null = null
 
-async function download(url: string, workspaceId: string): Promise<string> {
+async function download(url: string, workspaceId: string, userId: string): Promise<string> {
   const target = new URL(url, AUTH_BASE_URL)
   // Only Overlay's own files are asked for with the session; it never goes to another site.
   const own = target.origin === new URL(AUTH_BASE_URL).origin && target.pathname.startsWith('/api/v1/files/')
   if (!own && target.protocol !== 'https:') throw new Error('This picture can’t be shown.')
   const response = own
-    ? await appRequest(`${target.pathname}${target.search}`, { workspaceId })
+    ? await appRequest(`${target.pathname}${target.search}`, { workspaceId, forUserId: userId })
     : await fetch(target.href)
   if (!response.ok) throw new Error('Could not load this picture.')
   const name = `picture-${Date.now()}-${Math.random().toString(36).slice(2)}`
   return writeCacheFile('transcript', name, new Uint8Array(await response.arrayBuffer()))
 }
 
-async function prepare(url: string, workspaceId: string): Promise<string> {
+async function prepare(url: string, workspaceId: string, userId: string): Promise<string> {
   if (/^data:image\/(?:png|jpeg|webp|gif);base64,/.test(url) && url.length <= MAX_INLINE_CHARS) return url
   if (/^(?:data:image\/|file:)/.test(url)) return preview(url)
-  const uri = await download(url, workspaceId)
+  const uri = await download(url, workspaceId, userId)
   try {
     return await preview(uri)
   } finally {
@@ -80,7 +80,7 @@ export function loadTranscriptPicture(url: string, workspaceId: string, userId: 
   const key = `${userId}\n${workspaceId}\n${url}`
   const known = loaded.get(key)
   if (known) return known
-  const pending = inTurn(() => prepare(url, workspaceId))
+  const pending = inTurn(() => prepare(url, workspaceId, userId))
   loaded.set(key, pending)
   pending.catch(() => { if (loaded.get(key) === pending) loaded.delete(key) })
   for (const old of [...loaded.keys()].slice(0, -MAX_KEPT)) loaded.delete(old)

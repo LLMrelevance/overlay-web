@@ -22,7 +22,6 @@ import {
   type RestoredOutputGroup,
 } from '@overlay/chat-core'
 import { withoutAttachmentNote } from './messageText'
-import { completePersonalBlocks } from './personalStream'
 import { MAX_NATIVE_TRANSCRIPT_SOURCE_COUNT } from './nativeTranscriptLimits'
 import { safePublicUrl } from './nativeChatTranscriptProjection'
 import type { Message, NativeMessageStatus, ProviderResponse } from '../services/chatTypes'
@@ -293,18 +292,6 @@ function responseView(
     (ownsTopLevel && message.isStreaming) ||
     status === 'generating',
   )
-  const blocksAreComplete = response?.blocksAreComplete ??
-    (ownsTopLevel ? message.blocksAreComplete : undefined) ??
-    !responseStreaming
-  if (responseStreaming && !blocksAreComplete) {
-    if (hasCanonicalBlocks) {
-      blocks = completePersonalBlocks(blocks, true)
-    } else {
-      const textBlocks = completePersonalBlocks(blocks.filter((block) => block.kind === 'text'), true)
-      let textIndex = 0
-      blocks = blocks.map((block) => block.kind === 'text' ? textBlocks[textIndex++]! : block)
-    }
-  }
 
   const activeError = isActive && isSelected && runtime?.error ? 'This response could not be completed.' : undefined
   const safeErrorMessage = errorMessage ? 'This response could not be completed.' : undefined

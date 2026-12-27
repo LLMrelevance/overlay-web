@@ -241,7 +241,7 @@ test('streaming completion keeps response ids stable and maps settled, failed, a
   }).exchanges[0]
   assert.equal(live.status, 'streaming')
   assert.equal(live.responses[0].status, 'streaming')
-  assert.equal(live.responses[0].blocks[0].text, 'Complete paragraph.\n\n')
+  assert.equal(live.responses[0].blocks[0].text, 'Complete paragraph.\n\npartial tail')
   assert.ok(live.responses[0].blocks.some(block => block.kind === 'reasoning'))
   assert.ok(live.responses[0].blocks.some(block => block.kind === 'tool'))
   assert.ok(live.responses[0].blocks.some(block => block.kind === 'file'))
@@ -580,7 +580,7 @@ test('ordered streaming blocks preserve text before tool, reasoning, and file bl
   ])
 })
 
-test('canonical streaming completion only holds a true trailing text block', () => {
+test('a paragraph still being written is shown as it arrives', () => {
   const { toNativeChatTranscriptView } = load('lib/toNativeChatTranscriptView.ts')
   const { normalizeTranscriptAssistantParts } = load('../../packages/overlay-chat-core/src/transcript-view.ts')
   const committedText = 'Committed text before tool output'
@@ -606,10 +606,10 @@ test('canonical streaming completion only holds a true trailing text block', () 
   ]).exchanges[0]
 
   assert.equal(exchange.responses[0].blocks[0].text, committedText)
-  assert.equal(exchange.responses[0].blocks.at(-1).text, 'Heading\n\nComplete paragraph.\n\n')
+  assert.equal(exchange.responses[0].blocks.at(-1).text, tail)
 })
 
-test('legacy content fallback still completes text before synthetic reasoning and tools', () => {
+test('legacy content fallback keeps text before synthetic reasoning and tools', () => {
   const { toNativeChatTranscriptView } = load('lib/toNativeChatTranscriptView.ts')
   const exchange = toNativeChatTranscriptView([
     user('legacy-stream-user', 'legacy-stream-turn', { selectedModelId: 'model' }),
@@ -623,7 +623,7 @@ test('legacy content fallback still completes text before synthetic reasoning an
     }),
   ]).exchanges[0]
 
-  assert.equal(exchange.responses[0].blocks[0].text, 'Intro.\n\nComplete paragraph.\n\n')
+  assert.equal(exchange.responses[0].blocks[0].text, 'Intro.\n\nComplete paragraph.\n\npartial tail')
   assert.deepEqual(clean(exchange.responses[0].blocks.map(block => block.kind)), [
     'text', 'reasoning', 'tool', 'file',
   ])

@@ -68,6 +68,7 @@ import { NativePageSheet } from '../ui/NativePageSheet'
 import { appendPersonalBlock } from '../../lib/personalStream'
 import { useTheme } from '../../hooks/useTheme'
 import { borderRadius, fontSize, spacing } from '../../constants/theme'
+import { withSendingTurn } from '../../lib/sendingTurn'
 import { applyPageRequest, NO_TRANSCRIPT_PAGING, type TranscriptPageRequest } from '../../lib/transcriptPaging'
 import { isByokModelId } from '../../../../src/shared/ai/gateway/byok-model-conversion'
 import { MESSAGE_PHOTO_BUDGET } from '../../lib/photoFit'
@@ -293,12 +294,6 @@ function applyStreamChunk(
 
     return message
   })
-}
-
-/** The chat as loaded, with a turn being sent from here kept as it is shown until it is saved. */
-function withSendingTurn(loaded: Message[], current: Message[], turnId: string | null): Message[] {
-  const sending = turnId ? current.filter((message) => message.turnId === turnId) : []
-  return sending.length ? [...loaded.filter((message) => message.turnId !== turnId), ...sending] : loaded
 }
 
 function buildApiMessages(messages: Message[]) {
@@ -907,7 +902,7 @@ function ChatScreenOwner({
         return null
       }
       const preferredModel = findSavedModel(models, preferredId)
-      const modelId = preferredModel && !(isFreeTier && preferredModel.cost > 0)
+      const modelId = preferredModel && !(isFreeTier && preferredModel.cost > 0 && !isByokModelId(preferredModel.id))
         ? preferredModel.id
         : isFreeTier
           ? (models.find((m) => m.cost === 0)?.id ?? models[0]?.id)
@@ -1019,8 +1014,8 @@ function ChatScreenOwner({
       const persistedId = uiSettings.defaultActModelId || await getLastSelectedModelId(operation.workspaceId ?? undefined).catch(() => null)
       if (persistedId) {
         const match = findSavedModel(models, persistedId)
-        // For free tier, don't restore a previously selected premium model
-        if (match && !(isFreeTier && match.cost > 0)) return match
+        // For free tier, don't restore a previously selected premium model. One on their own subscription or key is theirs.
+        if (match && !(isFreeTier && match.cost > 0 && !isByokModelId(match.id))) return match
       }
       if (isFreeTier) {
         // Default free-tier users to the free model

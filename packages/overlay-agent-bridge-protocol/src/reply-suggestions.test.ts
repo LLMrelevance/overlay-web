@@ -42,3 +42,23 @@ test('structured output and forced tools do not get the follow-up instruction', 
     assert.equal(withFollowUpInstructions(options), options)
   }
 })
+
+test('a misspelled tag on the answer’s last line is hidden at any stream split', async () => {
+  for (const [list, expected] of [['[]', []], [JSON.stringify(prompts), prompts]] as const) {
+    const raw = 'One moving system.<overlay-followups>' + list + '</overlay-followups>'
+    for (let i = 0; i <= raw.length; i++) {
+      const stream = new ReadableStream<LanguageModelV4StreamPart>({ start(controller) {
+        for (const delta of [raw.slice(0, i), raw.slice(i)]) controller.enqueue({ type: 'text-delta', id: 'a', delta })
+        controller.enqueue({ type: 'text-end', id: 'a' })
+        controller.close()
+      } })
+      const result = []
+      for await (const part of splitFollowUpStream(stream)) result.push(part)
+      assert.equal(result.flatMap(p => p.type === 'text-delta' ? [p.delta] : []).join(''), 'One moving system.')
+      assert.deepEqual(textFollowUps(result.at(-1)), expected)
+    }
+  }
+  const mention = 'Overlay writes `<overlay-follow-ups>` after an answer.'
+  assert.equal(splitFollowUpText({ type: 'text', text: mention }).text, mention)
+  assert.equal(splitFollowUpText({ type: 'text', text: 'The tag is <overlay-follow-ups>' }).text, 'The tag is <overlay-follow-ups>')
+})

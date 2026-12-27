@@ -31,3 +31,15 @@ test('it gives up after three tries, and never repeats what the server refused',
   await assert.rejects(sendAgain(async () => { tries += 1; throw new Error('You need a plan') }, async () => {}), /need a plan/)
   assert.equal(tries, 1)
 })
+
+test('after a lost try, a message the server is still working on is asked about until it answers', async () => {
+  const busy = () => Object.assign(new Error('Idempotency-Key request is still processing'), { status: 409 })
+  const waits = []
+  const answers = [lost(), busy(), busy()]
+  const result = await sendAgain(async () => { const next = answers.shift(); if (next) throw next; return 'sent' }, async (ms) => { waits.push(ms) })
+  assert.equal(result, 'sent')
+  assert.deepEqual(waits, [700, 2000, 2000])
+  let tries = 0
+  await assert.rejects(sendAgain(async () => { tries += 1; throw busy() }, async () => {}), /still processing/)
+  assert.equal(tries, 1)
+})

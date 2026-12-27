@@ -6462,7 +6462,7 @@ body {
   --chat-mine: #3a3a41;
   --chat-mine-text: #f5f5f5;
 }
-[data-chat-transcript] .reply-column div:has(> .markdown-content > :not(:empty):not(.overlay-stream-marker)) {
+[data-chat-transcript] .reply-column div:has(> .markdown-content > :not(.overlay-stream-marker) > *) {
   width: fit-content;
   max-width: 100%;
   min-width: 0;

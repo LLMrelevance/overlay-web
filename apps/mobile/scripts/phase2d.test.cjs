@@ -296,12 +296,13 @@ test('a chat saved with a subscription model waits for the subscriptions and nev
 test('a picture is kept only for the account that loaded it, and its full download is removed', async () => {
   let asked = 0
   const deleted = []
+  const askedFor = []
   const image = { width: 10, height: 10, saveAsync: async () => ({ base64: 'UE5H' }) }
   const { loadTranscriptPicture } = load('services/transcriptPictureLoader.ts', {
     'expo-file-system': { File: class { constructor(uri) { this.uri = uri } delete() { deleted.push(this.uri) } } },
     'expo-image-manipulator': { ImageManipulator: { manipulate: () => ({ resize() {}, renderAsync: async () => image }) }, SaveFormat: { WEBP: 'webp' } },
     '../lib/cachedFile': { writeCacheFile: () => 'file:///cache/full' },
-    './appApi': { appRequest: async () => { asked += 1; return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) } } },
+    './appApi': { appRequest: async (path, options) => { asked += 1; askedFor.push(options.forUserId); return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) } } },
     './appConfig': { AUTH_BASE_URL: 'https://isolated.invalid' },
   }, { URL, Uint8Array })
   const url = '/api/v1/files/one/content'
@@ -312,5 +313,20 @@ test('a picture is kept only for the account that loaded it, and its full downlo
   assert.equal(asked, 2)
   await loadTranscriptPicture(url, 'ws', 'first')
   assert.equal(asked, 3)
+  assert.deepEqual(askedFor, ['first', 'second', 'first'])
   assert.deepEqual(deleted, Array(3).fill('file:///cache/full'))
+})
+
+test('a turn being sent stays as shown until its reply has words, then the live reply takes over', () => {
+  const { withSendingTurn } = load('lib/sendingTurn.ts')
+  const mine = { id: 'local-user', turnId: 't', role: 'user', content: 'Hi' }
+  const waiting = { id: 't', turnId: 't', role: 'assistant', content: '', isStreaming: true }
+  const saved = { id: 'saved-user', turnId: 't', role: 'user', content: 'Hi' }
+  const empty = { id: 'saved-reply', turnId: 't', role: 'assistant', content: '', blocks: [] }
+  assert.equal(withSendingTurn([saved, empty], [mine, waiting], 't').map(item => item.id).join(), 'local-user,t')
+  const written = { ...empty, content: 'Hello', blocks: [{ kind: 'text', text: 'Hello' }] }
+  assert.equal(withSendingTurn([saved, written], [mine, waiting], 't').map(item => item.id).join(), 'saved-user,saved-reply')
+  assert.equal(withSendingTurn([saved, written], [saved, { ...written, content: 'Hel' }], 't')[1].content, 'Hello')
+  assert.equal(withSendingTurn([saved, written], [mine, { ...waiting, content: 'Streamed here' }], 't')[1].content, 'Streamed here')
+  assert.equal(withSendingTurn([saved], [], 't').map(item => item.id).join(), 'saved-user')
 })
