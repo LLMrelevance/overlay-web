@@ -8,6 +8,7 @@ import { cn } from '@overlay/ui'
 import { readAuthErrorMessage } from '@/shared/auth/auth-error-message'
 import { Input } from '@overlay/ui/primitives'
 import { StageButton, StageScreen, stageField } from '@/components/stage/Stage'
+import { LandingThemeProvider } from '@/contexts/LandingThemeContext'
 import { AuthLoadingScreen } from '../../_components/AuthPageChrome'
 import { AuthStage } from '../../_components/AuthStage'
 
@@ -81,8 +82,10 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<AuthLoadingScreen />}>
-      <ResetPasswordContent />
-    </Suspense>
+    <LandingThemeProvider>
+      <Suspense fallback={<AuthLoadingScreen />}>
+        <ResetPasswordContent />
+      </Suspense>
+    </LandingThemeProvider>
   )
 }
