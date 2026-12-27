@@ -23,8 +23,10 @@ vi.mock('@/server/security/rate-limit', () => ({
 import { POST } from './route'
 
 const terms = currentLegalAcceptancePayload()
-const post = async (body: Record<string, unknown>) => {
-  const response = await POST(new NextRequest('https://overlay.test/api/auth/email-code', { method: 'POST', body: JSON.stringify(body) }))
+const post = async (body: Record<string, unknown>, headers: Record<string, string> = {}) => {
+  const response = await POST(new NextRequest('https://overlay.test/api/auth/email-code', {
+    method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers },
+  }))
   return { status: response.status, body: await response.json(), pending: response.cookies?.get('overlay_legal_acceptance_pending')?.value }
 }
 
@@ -70,4 +72,13 @@ test('old terms, limits, wrong codes and outages are refused', async () => {
   mocks.sendSignInCode.mockResolvedValueOnce({ success: false, unavailable: true, error: 'Later' })
   expect((await post({ email: 'a@example.test', ...terms })).status).toBe(503)
   expect(mocks.upsertFromSession).not.toHaveBeenCalled()
+})
+
+test('another site cannot sign a visitor in to its own account', async () => {
+  const body = { email: 'attacker@example.test', code: '123456', ...terms }
+  expect((await post(body, { 'content-type': 'text/plain' })).status).toBe(415)
+  expect((await post(body, { origin: 'https://attacker.test' })).status).toBe(403)
+  expect((await post(body, { origin: 'null' })).status).toBe(403)
+  expect(mocks.signInWithEmailCode).not.toHaveBeenCalled()
+  expect((await post(body, { origin: 'https://overlay.test', 'sec-fetch-site': 'same-origin' })).status).toBe(200)
 })

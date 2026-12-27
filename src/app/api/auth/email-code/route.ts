@@ -5,12 +5,16 @@ import { setPendingLegalAcceptance } from '@/server/legal/pending-legal-acceptan
 import { logger } from '@/server/observability/logger'
 import { enforceRateLimits, getClientIp, rateLimitByIp } from '@/server/security/rate-limit'
 import { isCurrentLegalAcceptance } from '@/shared/legal/legal-documents'
+import { rejectCrossSiteSignIn } from '@/server/security/browser-mutation-origin'
+import { getBaseUrl } from '@/server/web/app-url'
 
 const TEN_MINUTES = 10 * 60_000
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 /** `{ email }` sends a sign-in code; `{ email, code }` signs in with it, creating the account if there isn't one. */
 export async function POST(request: NextRequest) {
+  const crossSite = rejectCrossSiteSignIn(request, getBaseUrl())
+  if (crossSite) return crossSite
   try {
     const ipLimit = await rateLimitByIp(request, 'auth:email-code:ip', 20, TEN_MINUTES)
     if (ipLimit) return ipLimit

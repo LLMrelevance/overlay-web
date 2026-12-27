@@ -2,8 +2,12 @@ import { logger } from '@/server/observability/logger'
 import { NextRequest, NextResponse } from 'next/server'
 import { readEmailVerificationTicket, verifyEmail, resendVerificationEmail } from '@/server/auth/actions'
 import { enforceRateLimits, getClientIp } from '@/server/security/rate-limit'
+import { rejectCrossSiteSignIn } from '@/server/security/browser-mutation-origin'
+import { getBaseUrl } from '@/server/web/app-url'
 
 export async function POST(request: NextRequest) {
+  const crossSite = rejectCrossSiteSignIn(request, getBaseUrl())
+  if (crossSite) return crossSite
   try {
     const body = await request.json()
     const action = body?.action
