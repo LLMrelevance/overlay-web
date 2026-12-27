@@ -4,6 +4,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- Overlay Desktop 0.15.0 bundles Agent Host 0.15.0, so threads kept on this computer can change folders between replies, on Mac, Windows and Linux.
 - Agent Host 0.15.0 lets a thread kept on this computer change folders between replies, branch and delete a turn, ready for the Desktop release that bundles it.
 - Agent threads open again when the lines about folder changes can't be read; for a short time after the last release, that stopped every started thread from opening.
 - You can change an agent thread's folder or computer between replies, on the web and in the desktop app, and the thread shows a line where it changed. Threads kept on this computer get this with the next desktop release. The web app now lists your connected computers and their folders under the message box, so an agent can work on one from any browser.
