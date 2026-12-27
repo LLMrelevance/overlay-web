@@ -21,7 +21,11 @@ type Request = {
 type Usage = Pick<ActFinishedUsage, 'inputTokens' | 'outputTokens' | 'cachedInputTokens' | 'cacheWriteTokens'>
 const REFUSAL = 'Background model calls are unavailable.'
 
-export async function authorizeBackground(request: Request, operationId: string, toolName?: 'gmail_draft_automation') {
+export async function authorizeBackground(
+  request: Request, operationId: string,
+  /** `usesMemory`: the call reads the person's saved memories, so their role must allow it. */
+  { toolName, usesMemory = false }: { toolName?: 'gmail_draft_automation'; usesMemory?: boolean } = {},
+) {
   const { actorUserId, conversationId, workspaceId } = request.scope
   const { modelId, billingProgrammaticSubjectId: programmaticSubjectId } = request
   const server = getOverlayServerContext()
@@ -34,7 +38,7 @@ export async function authorizeBackground(request: Request, operationId: string,
     toolName || !conversationId ? false : resolveSharedRoom({ actorUserId, conversationId, workspaceId }),
   ])
   await assertHarnessCapabilities({
-    authorization: server.authorizationService, subject, modelId, toolName, memoryEnabled: false,
+    authorization: server.authorizationService, subject, modelId, toolName, memoryEnabled: usesMemory,
     refusal: REFUSAL, modelRefusal: REFUSAL,
   })
   await assertHarnessModelAllowed({

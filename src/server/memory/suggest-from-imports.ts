@@ -16,6 +16,18 @@ const KNOWN_MEMORIES = 200
 
 type Words = { chats: Array<{ title: string; updatedAt: number; messages: string[] }>; modelId: string | null }
 
+type MemoryService = ReturnType<typeof getOverlayServerContext>['memoryService']
+const DEPENDENCIES = {
+  words: (args: { workspaceId: string; userId: string; maxCharacters: number }) => convex.query<Words>('chat/importedChats:ownWordsByServer', {
+    serverSecret: getInternalApiSecret(), ...args,
+  }, { throwOnError: true }),
+  authorize: authorizeBackground,
+  limits: (modelId: string, userId: string) => readThreadModelLimits(modelId, userId),
+  memories: (...args: Parameters<MemoryService['list']>): Promise<Array<{ content: string }>> => getOverlayServerContext().memoryService.list(...args),
+  generate: generateBackground,
+  charge: chargeBackground,
+}
+
 /**
  * Reads the person's own words in the chats they imported and suggests memories to review; nothing is saved. It runs
  * only when they ask, on their own agent's model, so it adds no provider, key or data policy they haven't chosen.
@@ -24,35 +36,33 @@ export async function suggestMemoriesFromImports({ userId, workspaceId, billingP
   userId: string
   workspaceId: string
   billingProgrammaticSubjectId?: string
-}): Promise<{ ok: true; suggestions: string[] } | { ok: false; reason: 'budget' | 'model' }> {
-  const words = await convex.query<Words>('chat/importedChats:ownWordsByServer', {
-    serverSecret: getInternalApiSecret(), workspaceId, userId, maxCharacters: MAX_CHARACTERS,
-  }, { throwOnError: true })
+}, deps = DEPENDENCIES): Promise<{ ok: true; suggestions: string[] } | { ok: false; reason: 'budget' | 'model' }> {
+  const words = await deps.words({ workspaceId, userId, maxCharacters: MAX_CHARACTERS })
   if (!words?.chats.length) return { ok: true, suggestions: [] }
   if (!words.modelId) throw new Error('The person’s agent has no model')
 
   const operationId = `memory.suggestions:${randomUUID()}`
   const request = { scope: { actorUserId: userId, workspaceId }, modelId: words.modelId, billingProgrammaticSubjectId }
-  const [authorized, limits, saved] = await Promise.all([
-    // Refused when the person's plan doesn't include their agent's model, as on Free without their own AI account.
-    authorizeBackground(request, operationId).catch((error: unknown) => {
-      if (FatalError.is(error)) return 'refused' as const
-      throw error
-    }),
-    readThreadModelLimits(words.modelId, userId),
-    getOverlayServerContext().memoryService.list({ scope: 'owner', userId, workspaceId }),
-  ])
+  // Refused when their role doesn't allow memory or their agent's model, as on Free without their own AI account.
+  const authorized = await deps.authorize(request, operationId, { usesMemory: true }).catch((error: unknown) => {
+    if (FatalError.is(error)) return 'refused' as const
+    throw error
+  })
   if (authorized === 'refused') return { ok: false, reason: 'model' }
   if (!authorized) return { ok: false, reason: 'budget' }
+  const [limits, saved] = await Promise.all([
+    deps.limits(words.modelId, userId),
+    deps.memories({ scope: 'owner', userId, workspaceId }),
+  ])
   const known = saved.slice(0, KNOWN_MEMORIES).map((memory) => memory.content)
   // Two characters a token leaves room for languages that take more tokens than English.
   const room = Math.min(MAX_CHARACTERS, Math.max(8_000, (limits.contextWindow - OUTPUT_TOKENS) * 2))
-  const result = await generateBackground(request, {
+  const result = await deps.generate(request, {
     prompt: memorySuggestionPrompt(words.chats, known, room),
     maxOutputTokens: Math.min(limits.maxOutputTokens, OUTPUT_TOKENS),
     requiresZeroDataRetention: authorized.requiresZeroDataRetention,
   }, MEMORY_SUGGESTION_INSTRUCTIONS)
-  await chargeBackground(request, operationId, result.usage)
+  await deps.charge(request, operationId, result.usage)
   const suggestions = readMemorySuggestions(result.text, known)
   if (suggestions === null) throw new Error('The model’s answer could not be read')
   return { ok: true, suggestions }
