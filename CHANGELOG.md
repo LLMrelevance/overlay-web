@@ -4,6 +4,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- The iPhone and iPad welcome screen shows the Overlay name large, in the space between the floating agents, instead of small above the headline. From the next build.
 - Overlay Desktop 0.15.0 bundles Agent Host 0.15.0, so threads kept on this computer can change folders between replies, on Mac, Windows and Linux.
 - Agent Host 0.15.0 lets a thread kept on this computer change folders between replies, branch and delete a turn, ready for the Desktop release that bundles it.
 - Agent threads open again when the lines about folder changes can't be read; for a short time after the last release, that stopped every started thread from opening.
