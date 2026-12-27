@@ -262,6 +262,7 @@
       "name": "overlay-desktop",
       "version": "0.14.3",
       "dependencies": {
+        "@overlay/app-core": "workspace:*",
         "@overlay/desktop-bridge": "workspace:*",
         "@sentry/electron": "7.15.0",
         "dotenv": "^17.2.3",

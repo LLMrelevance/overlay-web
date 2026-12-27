@@ -5,7 +5,7 @@ export default defineConfig({
   main: {
     define: { 'process.env.SENTRY_DSN': JSON.stringify(process.env.SENTRY_DSN ?? '') },
     plugins: [
-      externalizeDepsPlugin({ exclude: ['@overlay/desktop-bridge'] }),
+      externalizeDepsPlugin({ exclude: ['@overlay/app-core', '@overlay/desktop-bridge'] }),
       {
         name: 'native-pages',
         closeBundle() {

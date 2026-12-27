@@ -6,6 +6,9 @@ import type { UIMessage } from 'ai'
 import { api } from '../../../../../convex/_generated/api'
 import type { Id } from '../../../../../convex/_generated/dataModel'
 import { parseLocalThreadCopyBody } from '@/shared/agents/local-thread-copy'
+import { IMPORTED_CHAT_SOURCES, IMPORTED_CHAT_SOURCE_NAMES, type ImportedChatSource } from '@overlay/app-core/imported-chats'
+import { LOCAL_IMPORT_PREFIX } from '@overlay/desktop-bridge'
+import { ComputerChatMessages, SavedChatMessages } from '@/features/chat-import/components/ImportedMessages'
 import type { ReplyAgent } from './PrivateThreadRows'
 import { LoadMessages, PrivateAgentMessage, PrivateUserMessage } from './PrivateThreadRows'
 import { joinedReply, replyGroups } from './private-thread-view'
@@ -40,6 +43,11 @@ export function movedToComputerText(args: { computerName: string | null; folderN
 /** "Moved to the cloud · Payroll synced to Files". */
 export function movedToCloudText(folderName?: string | null) {
   return ['Moved to the cloud', folderName ? `${folderName} synced to Files` : null].filter(Boolean).join(' · ')
+}
+
+/** "Continued from Claude Code", under a chat imported from another AI app. */
+export function continuedFromText(source: ImportedChatSource) {
+  return `Continued from ${IMPORTED_CHAT_SOURCE_NAMES[source]}`
 }
 
 function EarlierRows({ messages, agent, status, onLoad }: {
@@ -102,19 +110,25 @@ export function EarlierComputerMessages({ workspaceId, copyId, agent }: {
 
 /**
  * Everything a thread said before it ran here, oldest first, up to and including `last`: a thread that moved more
- * than once shows each part, with the line for each move between them. The caller adds the line after `last`.
+ * than once shows each part, with the line for each move between them. The caller adds the line after `last`, except
+ * after an imported chat, which says itself which app it came from.
  */
 export function EarlierParts({ workspaceId, last, agent }: {
   workspaceId: string
-  last: { kind: 'cloud' | 'computer'; id: string }
+  last: { kind: 'cloud' | 'computer' | 'import'; id: string }
   agent: ReplyAgent
 }) {
   const history = useQuery(api.agents.threadMoves.history, { workspaceId, kind: last.kind, id: last.id })
   // Until the history loads, the part this thread came from.
-  const parts = history ?? [{ ...last, computerName: null, folderName: null }]
+  const parts = history ?? (last.kind === 'import' ? [] : [{ kind: last.kind, id: last.id, computerName: null, folderName: null }])
   return (
     <>
-      {parts.map((part, index) => (
+      {parts.map((part, index) => part.kind === 'import' ? (
+        <Fragment key={`import:${part.id}`}>
+          <SavedChatMessages workspaceId={workspaceId} chatId={part.id} source={part.source} />
+          <MoveStatus text={continuedFromText(part.source)} />
+        </Fragment>
+      ) : (
         <Fragment key={`${part.kind}:${part.id}`}>
           {part.kind === 'cloud'
             ? <EarlierCloudMessages workspaceId={workspaceId} conversationId={part.id} agent={agent} />
@@ -126,6 +140,37 @@ export function EarlierParts({ workspaceId, last, agent }: {
           ) : null}
         </Fragment>
       ))}
+    </>
+  )
+}
+
+/**
+ * What a thread on this computer continues, above its first message here: a coding chat imported on this computer, a
+ * chat imported from an export file, or a cloud thread that moved here, with `moved` as the line for that move.
+ */
+export function EarlierForLocalThread({ workspaceId, continues, agent, moved }: {
+  workspaceId: string
+  continues: string
+  agent: ReplyAgent
+  moved: string
+}) {
+  const localChat = continues.startsWith(LOCAL_IMPORT_PREFIX) ? continues.slice(LOCAL_IMPORT_PREFIX.length) : null
+  const imported = useQuery(api.chat.importedChats.get, localChat ? 'skip' : { workspaceId, chatId: continues })
+  if (localChat) {
+    const source = IMPORTED_CHAT_SOURCES.find((name) => localChat.startsWith(`${name}:`))
+    return (
+      <>
+        <ComputerChatMessages workspaceId={workspaceId} chatId={localChat} />
+        {source ? <MoveStatus text={continuedFromText(source)} /> : null}
+      </>
+    )
+  }
+  if (imported === undefined) return null
+  if (imported) return <EarlierParts workspaceId={workspaceId} last={{ kind: 'import', id: continues }} agent={agent} />
+  return (
+    <>
+      <EarlierParts workspaceId={workspaceId} last={{ kind: 'cloud', id: continues }} agent={agent} />
+      <MoveStatus text={moved} />
     </>
   )
 }

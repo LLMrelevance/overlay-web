@@ -11,6 +11,8 @@ import { FREE_PLAN_SYNCED_THREAD_LIMIT } from '../../src/shared/billing/billing-
 import { FREE_SYNC_LIMIT } from '../../src/shared/billing/free-plan-limit-errors'
 import { CLOUD_THREADS_NEED_PLAN } from '../../src/shared/agents/thread-work'
 import { chainBodies, earlierPlaces } from './threadChain'
+import { ownImportedChat, releaseImportedChat } from '../lib/importedChats'
+import { IMPORTED_CHAT_SOURCE_NAMES } from '@overlay/app-core/imported-chats'
 import {
   LOCAL_THREAD_COPY_MAX_BODY_CHARACTERS,
   LOCAL_THREAD_COPY_MAX_MESSAGES_PER_CALL,
@@ -46,6 +48,7 @@ function summary(copy: Doc<'localThreadCopies'>, computer: string | null) {
     folderName: copy.folderName ?? null, filesFolderId: copy.filesFolderId ?? null,
     messageCount: copy.messageCount, updatedAt: copy.updatedAt,
     continuesConversationId: copy.continuesConversationId ?? null, movedTo: copy.movedTo ?? null,
+    continuesImportId: copy.continuesImportId ?? null,
   }
 }
 
@@ -105,9 +108,14 @@ export const start = mutation({
     folderName: v.optional(v.string()),
     /** The cloud thread this one continues, after the person moved it here. */
     continuesConversationId: v.optional(v.id('conversations')),
+    /** The chat from an export file this one continues. Coding chats are sent with `importedChats.attach`. */
+    continuesImportId: v.optional(v.id('importedChats')),
   },
   handler: async (ctx, args) => {
     const viewer = await requireNativeWorkspace(ctx, args.workspaceId)
+    if (args.continuesImportId && !await ownImportedChat(ctx, { ...args, userId: viewer.userId }, args.continuesImportId)) {
+      throw new ConvexError('THREAD_NOT_FOUND')
+    }
     if (args.continuesConversationId) {
       const continued = await ctx.db.get(args.continuesConversationId)
       if (!continued || continued.workspaceId !== args.workspaceId || continued.userId !== viewer.userId
@@ -123,6 +131,7 @@ export const start = mutation({
       await ctx.db.patch(existing._id, {
         title, folderMode: args.folderMode, folderName: args.folderName?.slice(0, 255), updatedAt: now,
         ...(args.continuesConversationId ? { continuesConversationId: args.continuesConversationId } : {}),
+        ...(args.continuesImportId ? { continuesImportId: args.continuesImportId } : {}),
       })
       return existing._id
     }
@@ -146,6 +155,7 @@ export const start = mutation({
       ...(args.environmentId ? { environmentId: args.environmentId } : {}),
       folderMode: args.folderMode, ...(args.folderName ? { folderName: args.folderName.slice(0, 255) } : {}),
       ...(args.continuesConversationId ? { continuesConversationId: args.continuesConversationId } : {}),
+      ...(args.continuesImportId ? { continuesImportId: args.continuesImportId } : {}),
       messageCount: 0, createdAt: now, updatedAt: now,
     })
   },
@@ -217,6 +227,7 @@ export const stop = mutation({
     if (copy.movedTo) return null
     // Other devices stop showing it at once, even while its messages are still being deleted.
     await ctx.db.patch(copy._id, { userId: `deleted:${copy.userId}` })
+    if (copy.continuesImportId) await releaseImportedChat(ctx, copy.continuesImportId)
     await deleteCopy(ctx, copy._id)
     return null
   },
@@ -277,19 +288,25 @@ export const moveToCloud = mutation({
   },
 })
 
-/** For a cloud thread that continues a synced one: that thread's text, for the agent's instructions. */
+/** For a cloud thread that continues a synced one or an imported chat: that text, for the agent's instructions. */
 export const transcriptByServer = query({
   args: { serverSecret: v.string(), conversationId: v.string() },
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret)
     const id = ctx.db.normalizeId('conversations', args.conversationId)
     const conversation = id ? await ctx.db.get(id) : null
+    if (conversation?.continuedFromImport) {
+      const chat = await ctx.db.get(conversation.continuedFromImport)
+      if (!chat || chat.userId !== conversation.userId) return null
+      const bodies = await chainBodies(ctx, [{ kind: 'import', chat }], 400)
+      return { title: chat.title, computerName: null, importedFrom: IMPORTED_CHAT_SOURCE_NAMES[chat.source], text: localThreadCopyTranscript(bodies) }
+    }
     if (!conversation?.continuedFrom) return null
     const copy = await ctx.db.get(conversation.continuedFrom)
     // Only for the person whose thread it was, and never once they turned Sync off.
     if (!copy || copy.userId !== conversation.userId) return null
     // Everything said before, wherever it ran: a thread that moved more than once carries all of it.
     const bodies = await chainBodies(ctx, await earlierPlaces(ctx, { kind: 'cloud', conversation }, copy.userId), 400)
-    return { title: copy.title, computerName: await computerName(ctx, copy), text: localThreadCopyTranscript(bodies) }
+    return { title: copy.title, computerName: await computerName(ctx, copy), importedFrom: null, text: localThreadCopyTranscript(bodies) }
   },
 })
