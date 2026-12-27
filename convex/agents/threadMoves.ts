@@ -8,6 +8,7 @@ import { workspacePlanTierFor } from '../billing/planTier'
 import { localThreadCopyTranscript } from '../../src/shared/agents/local-thread-copy'
 import { ownImportedChat, personalChief } from '../lib/importedChats'
 import { IMPORTED_CHAT_SOURCE_NAMES, importedChatInstructions } from '@overlay/app-core/imported-chats'
+import { namedFolderChanges, type StoredWorkChange } from '../../src/shared/agents/folder-changes'
 import { chainBodies, earlierPlaces, inThread, latestPlace, type Place } from './threadChain'
 
 /**
@@ -31,7 +32,7 @@ async function requireOwnThread(ctx: QueryCtx, args: { workspaceId: string; conv
 
 /** A message as plain words, the way the earlier part of a moved thread is shown and given to the agent. */
 function earlierMessage(row: Doc<'conversationMessages'>) {
-  return { id: row._id as string, role: row.role, text: row.content, createdAt: row._creationTime }
+  return { id: row._id as string, role: row.role, text: row.content, createdAt: row.createdAt }
 }
 
 /**
@@ -133,6 +134,7 @@ async function historyPart(ctx: Pick<QueryCtx, 'db'>, place: Place) {
       kind: 'cloud' as const, id: conversation._id as string,
       computerName: conversation.movedToComputer?.computerName ?? await environmentName(ctx, conversation.movedToComputer?.environmentId),
       folderName: folder?.name ?? null,
+      folderChanges: namedFolderChanges(conversation.folderChanges as StoredWorkChange[] | undefined),
     }
   }
   if (place.kind === 'import') {
@@ -145,6 +147,8 @@ async function historyPart(ctx: Pick<QueryCtx, 'db'>, place: Place) {
   return {
     kind: 'computer' as const, id: copy._id as string, computerName: await environmentName(ctx, copy.environmentId),
     folderName: copy.folderMode === 'folder' && copy.filesFolderId ? copy.folderName ?? null : null,
+    // A copy keeps each change on the message before it.
+    folderChanges: [],
   }
 }
 

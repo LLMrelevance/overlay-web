@@ -5,6 +5,11 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 ## Unreleased
 
 - You can bring your old chats into Overlay: ChatGPT, Claude and Gemini from the file each app exports, and Codex and Claude Code from your computer in the desktop app. They are private to you under Chats → Imported, can be searched, and Continue starts a thread that already knows what was said. Setup offers it as a step you can skip, one email reminds you to add an export, and Overlay can suggest memories from them for you to review. The desktop part comes with the next desktop release.
+- You can change an agent thread's folder or computer between replies, on the web and in the desktop app, and the thread shows a line where it changed. Threads kept on this computer get this with the next desktop release. The web app now lists your connected computers and their folders under the message box, so an agent can work on one from any browser.
+- Apps an agent asks you to connect now show one card with the app's own logo, once per reply, that turns to Connected by itself and says when its link has expired. Agents used to offer the same app twice, in two designs, with no logo in agent threads.
+- A connector you mention with @ keeps its own logo in the message box and in the sent message instead of a plug.
+- The account menu opens on the four workspaces you used last and shows more when asked, so it no longer fills the screen.
+- Slack now links the account you are writing from. If your browser is signed in to Slack as someone else, Overlay says so and gives you a code to send it in Slack, instead of asking you to connect over and over.
 - On Windows, reading a terminal command just as it ends no longer fails with "The terminal session exit status is invalid". Overlay could read the saved exit code before it was written. A second Windows test, for approving two commands at once, no longer fails at random because both wrote to one file.
 - A reply is no longer shown twice when a model writes an empty follow-up note and then repeats its whole answer.
 - On iPhone and iPad, a personal chat comes back by itself when the system ends the page that draws it, usually to free memory. It used to stay blank with a spinner until you left and reopened it.
