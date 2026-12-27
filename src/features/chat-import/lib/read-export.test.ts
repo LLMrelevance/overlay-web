@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { deflateRawSync } from 'node:zlib'
-import type { ImportedChat } from '@overlay/app-core/imported-chats'
+import type { ImportedChat } from '@overlay/desktop-bridge/imported-chats'
 import { DAMAGED_EXPORT, EMPTY_EXPORT, ExportReadError, NOT_AN_EXPORT, readExportChats, scanExport } from './read-export'
 
 /** Made-up exports in the shapes these apps are known to use. No real export has been checked yet. */

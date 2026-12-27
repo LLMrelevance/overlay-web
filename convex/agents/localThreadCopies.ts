@@ -12,7 +12,7 @@ import { FREE_SYNC_LIMIT } from '../../src/shared/billing/free-plan-limit-errors
 import { CLOUD_THREADS_NEED_PLAN } from '../../src/shared/agents/thread-work'
 import { chainBodies, earlierPlaces } from './threadChain'
 import { ownImportedChat, releaseImportedChat } from '../lib/importedChats'
-import { IMPORTED_CHAT_SOURCE_NAMES } from '@overlay/app-core/imported-chats'
+import { IMPORTED_CHAT_SOURCE_NAMES } from '@overlay/desktop-bridge/imported-chats'
 import {
   LOCAL_THREAD_COPY_MAX_BODY_CHARACTERS,
   LOCAL_THREAD_COPY_MAX_MESSAGES_PER_CALL,

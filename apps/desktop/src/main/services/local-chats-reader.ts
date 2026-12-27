@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline'
 import { createZstdDecompress } from 'node:zlib'
 import {
   importedChat, importedChatTitle, importedTime, tidyImportedMessages, type ComputerChatSource, type ImportedChat, type ImportedMessage
-} from '@overlay/app-core/imported-chats'
+} from '@overlay/desktop-bridge/imported-chats'
 
 /**
  * Reads the chats Codex and Claude Code keep on this computer (internal/develop/chat-import.md). Their files are only

@@ -5,6 +5,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 ## Unreleased
 
 - You can bring your old chats into Overlay: ChatGPT, Claude and Gemini from the file each app exports, and Codex and Claude Code from your computer in the desktop app. They are private to you under Chats → Imported, can be searched, and Continue starts a thread that already knows what was said. Setup offers it as a step you can skip, one email reminds you to add an export, and Overlay can suggest memories from them for you to review. The desktop part comes with the next desktop release.
+- Agent threads open again when the lines about folder changes can't be read; for a short time after the last release, that stopped every started thread from opening.
 - You can change an agent thread's folder or computer between replies, on the web and in the desktop app, and the thread shows a line where it changed. Threads kept on this computer get this with the next desktop release. The web app now lists your connected computers and their folders under the message box, so an agent can work on one from any browser.
 - Apps an agent asks you to connect now show one card with the app's own logo, once per reply, that turns to Connected by itself and says when its link has expired. Agents used to offer the same app twice, in two designs, with no logo in agent threads.
 - A connector you mention with @ keeps its own logo in the message box and in the sent message instead of a plug.

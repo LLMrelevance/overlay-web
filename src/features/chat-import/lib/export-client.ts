@@ -1,4 +1,4 @@
-import type { ImportedChat } from '@overlay/app-core/imported-chats'
+import type { ImportedChat } from '@overlay/desktop-bridge/imported-chats'
 import type { ExportWorkerReply, ExportWorkerRequest } from './export.worker'
 import type { ExportScan } from './read-export'
 

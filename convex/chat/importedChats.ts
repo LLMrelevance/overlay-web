@@ -12,7 +12,7 @@ import { ensureStorageAvailable, getStorageLimitForUser } from '../files/lib/sto
 import { workspacePlanTierFor } from '../billing/planTier'
 import { createAgentThread } from '../agents/agentThreads'
 import { CLOUD_THREADS_NEED_PLAN } from '../../src/shared/agents/thread-work'
-import { IMPORTED_MESSAGE_MAX_CHARACTERS } from '@overlay/app-core/imported-chats'
+import { IMPORTED_MESSAGE_MAX_CHARACTERS } from '@overlay/desktop-bridge/imported-chats'
 
 /**
  * Chats imported from other AI apps (internal/develop/chat-import.md). The person's browser reads their export file and

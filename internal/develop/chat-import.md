@@ -6,7 +6,7 @@ starts an Overlay thread that already knows what was said.
 
 ## Two ways in, one format
 
-`@overlay/app-core/imported-chats` is the shared format: source app, the chat's id there, title, dates, and messages with
+`@overlay/desktop-bridge/imported-chats` is the shared format: source app, the chat's id there, title, dates, and messages with
 who, text, time, one line per old tool call, and attached file names. Left out on purpose: system prompts, hidden
 reasoning, sub-agent sessions and the contents of attached files. Unknown records are skipped, never guessed at.
 

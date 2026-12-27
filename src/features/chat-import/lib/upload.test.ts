@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { ImportedChat } from '@overlay/app-core/imported-chats'
+import type { ImportedChat } from '@overlay/desktop-bridge/imported-chats'
 import { chatPieces, MAX_CHARACTERS_PER_CALL, MAX_MESSAGES_PER_CALL, pieceSender, type ChatPiece } from './upload'
 
 const chat = (id: string, count: number, text = 'hi'): ImportedChat => ({

@@ -1,4 +1,4 @@
-import type { ComputerChatSource, ExportFileSource } from '@overlay/app-core/imported-chats'
+import type { ComputerChatSource, ExportFileSource } from '@overlay/desktop-bridge/imported-chats'
 
 /** What the person does in each app to get their export, and how long it takes. */
 export const EXPORT_APPS: Record<ExportFileSource, { wait: string; open: string; url: string; steps: readonly string[] }> = {

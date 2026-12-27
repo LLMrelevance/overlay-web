@@ -42,7 +42,6 @@
     "security:verify:source": "bun run check:public-source-secrets && bun run check:no-provider-sdks && bun run check:release-security && bun run check:dependencies:prod && bun run test"
   },
   "dependencies": {
-    "@overlay/app-core": "workspace:*",
     "@overlay/desktop-bridge": "workspace:*",
     "@sentry/electron": "7.15.0",
     "dotenv": "^17.2.3",

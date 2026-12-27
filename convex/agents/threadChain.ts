@@ -3,7 +3,7 @@ import type { Doc } from '../_generated/dataModel'
 import { internal } from '../_generated/api'
 import { forgetThreadSummaries } from '../lib/threadSummaries'
 import { releaseImportedChat } from '../lib/importedChats'
-import { importedMessageWords } from '@overlay/app-core/imported-chats'
+import { importedMessageWords } from '@overlay/desktop-bridge/imported-chats'
 
 /**
  * The places one thread has run, when the person moves it between the cloud and their computer more than once

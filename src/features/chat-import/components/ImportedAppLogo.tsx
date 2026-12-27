@@ -1,6 +1,6 @@
 import { ProviderLogo } from '@overlay/ui/ai'
 import { cn } from '@overlay/ui'
-import type { ImportedChatSource } from '@overlay/app-core/imported-chats'
+import type { ImportedChatSource } from '@overlay/desktop-bridge/imported-chats'
 
 const LOGOS: Partial<Record<ImportedChatSource, string>> = {
   chatgpt: '/assets/svg/landing/openai.svg', codex: '/assets/svg/landing/openai.svg',

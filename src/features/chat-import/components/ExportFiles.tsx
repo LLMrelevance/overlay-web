@@ -7,7 +7,7 @@ import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Progress,
 } from '@overlay/ui/primitives'
 import { ConfirmDialog } from '@overlay/ui/overlays'
-import { EXPORT_FILE_SOURCES, IMPORTED_CHAT_SOURCE_NAMES, type ExportFileSource } from '@overlay/app-core/imported-chats'
+import { EXPORT_FILE_SOURCES, IMPORTED_CHAT_SOURCE_NAMES, type ExportFileSource } from '@overlay/desktop-bridge/imported-chats'
 import type { ExportImport } from '../hooks/useExportImport'
 import { EXPORT_APPS, plural } from '../lib/apps'
 import { ChatPickerDialog } from './ChatPickerDialog'

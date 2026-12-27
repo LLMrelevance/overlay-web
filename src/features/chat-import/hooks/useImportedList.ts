@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { usePaginatedQuery, useQuery } from 'convex/react'
-import { isComputerChatSource, type ImportedChatSource } from '@overlay/app-core/imported-chats'
+import { isComputerChatSource, type ImportedChatSource } from '@overlay/desktop-bridge/imported-chats'
 import { api } from '../../../../convex/_generated/api'
 import { useLocalThreadOwner } from '@/components/desktop/useLocalThreads'
 import { useLocalChatsBridge, useLocalImports, type ImportedChatRow } from './useImports'

@@ -1,6 +1,6 @@
 import {
   importedChatSummary, type ExportFileSource, type ImportedChat, type ImportedChatSummary,
-} from '@overlay/app-core/imported-chats'
+} from '@overlay/desktop-bridge/imported-chats'
 import { isChatGptChat, readChatGptChat } from './chatgpt'
 import { isClaudeChat, readClaudeChat } from './claude'
 import { GEMINI_HTML_MARK, geminiChats, isGeminiEntry, readGeminiEntry, readGeminiHtmlEntry } from './gemini'

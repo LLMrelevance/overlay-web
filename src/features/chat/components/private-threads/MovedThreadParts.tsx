@@ -6,7 +6,7 @@ import type { UIMessage } from 'ai'
 import { api } from '../../../../../convex/_generated/api'
 import type { Id } from '../../../../../convex/_generated/dataModel'
 import { parseLocalThreadCopyBody } from '@/shared/agents/local-thread-copy'
-import { IMPORTED_CHAT_SOURCES, IMPORTED_CHAT_SOURCE_NAMES, type ImportedChatSource } from '@overlay/app-core/imported-chats'
+import { IMPORTED_CHAT_SOURCES, IMPORTED_CHAT_SOURCE_NAMES, type ImportedChatSource } from '@overlay/desktop-bridge/imported-chats'
 import { LOCAL_IMPORT_PREFIX } from '@overlay/desktop-bridge'
 import { ComputerChatMessages, SavedChatMessages } from '@/features/chat-import/components/ImportedMessages'
 import { localPathName } from '@/shared/agents/local-paths'
@@ -104,6 +104,8 @@ function EarlierRows({ messages, agent, status, onLoad, cloudChanges }: {
   )
 }
 
+const NO_FOLDER_CHANGES: readonly TimedFolderChange[] = []
+
 /** The cloud part of a thread that now runs on this computer. */
 export function EarlierCloudMessages({ workspaceId, conversationId, agent, folderChanges }: {
   workspaceId: string
@@ -168,7 +170,7 @@ export function EarlierParts({ workspaceId, last, agent }: {
       ) : (
         <Fragment key={`${part.kind}:${part.id}`}>
           {part.kind === 'cloud'
-            ? <EarlierCloudMessages workspaceId={workspaceId} conversationId={part.id} agent={agent} folderChanges={part.folderChanges} />
+            ? <EarlierCloudMessages workspaceId={workspaceId} conversationId={part.id} agent={agent} folderChanges={part.folderChanges ?? NO_FOLDER_CHANGES} />
             : <EarlierComputerMessages workspaceId={workspaceId} copyId={part.id} agent={agent} />}
           {index < parts.length - 1 ? (
             <MoveStatus text={part.kind === 'cloud'

@@ -1,4 +1,4 @@
-import { importedChat, importedTime, type ImportedChat, type ImportedMessage } from '@overlay/app-core/imported-chats'
+import { importedChat, importedTime, type ImportedChat, type ImportedMessage } from '@overlay/desktop-bridge/imported-chats'
 import { list, record, records, string } from './values'
 
 /** Claude's `conversations.json`: each chat has its messages in order, each made of text and tool blocks. */

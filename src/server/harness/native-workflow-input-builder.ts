@@ -1,5 +1,5 @@
 import 'server-only'
-import { importedChatInstructions } from '@overlay/app-core/imported-chats'
+import { importedChatInstructions } from '@overlay/desktop-bridge/imported-chats'
 import { withCurrentTab, type CurrentTab } from '@/shared/chat/current-tab'
 import { agentToolRequestsPrompt, type ChatToolRequestId } from '@/shared/chat/tool-requests'
 import { includedItemsOfMessage, includedItemsPrompt } from '@/shared/agents/included-items'

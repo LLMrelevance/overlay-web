@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@overlay/ui/primitives'
-import { IMPORTED_CHAT_SOURCE_NAMES, type ComputerChatSource } from '@overlay/app-core/imported-chats'
+import { IMPORTED_CHAT_SOURCE_NAMES, type ComputerChatSource } from '@overlay/desktop-bridge/imported-chats'
 import { useComputerImport } from '../hooks/useComputerImport'
 import { COMPUTER_APPS, plural } from '../lib/apps'
 import { ChatPickerDialog } from './ChatPickerDialog'

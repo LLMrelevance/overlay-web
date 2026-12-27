@@ -5,7 +5,7 @@ import { useConvex, useConvexAuth, useMutation, useQuery, type ConvexReactClient
 import type { UIMessage } from 'ai'
 import { toast } from '@overlay/ui/primitives'
 import { LOCAL_IMPORT_PREFIX, type DesktopBridge } from '@overlay/desktop-bridge'
-import type { ImportedMessage } from '@overlay/app-core/imported-chats'
+import type { ImportedMessage } from '@overlay/desktop-bridge/imported-chats'
 import { chatPieces } from '@/features/chat-import/lib/upload'
 import { api } from '../../../../../convex/_generated/api'
 import type { Id } from '../../../../../convex/_generated/dataModel'

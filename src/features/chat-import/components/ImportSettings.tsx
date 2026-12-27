@@ -2,7 +2,7 @@
 
 import { Laptop } from 'lucide-react'
 import { Button } from '@overlay/ui/primitives'
-import type { ImportedChatSource } from '@overlay/app-core/imported-chats'
+import type { ImportedChatSource } from '@overlay/desktop-bridge/imported-chats'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { useSettingsNavigate } from '@/components/settings/settings-location-context'
 import { DesktopImportSettings } from '@/features/settings/components/DesktopImportSettings'

@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@overlay/ui/overlays'
 import { AppScreenBody, AppScreenShell } from '@overlay/modules-react/shell'
 import {
   IMPORTED_CHAT_SOURCES, IMPORTED_CHAT_SOURCE_NAMES, isComputerChatSource, type ImportedChatSource,
-} from '@overlay/app-core/imported-chats'
+} from '@overlay/desktop-bridge/imported-chats'
 import { api } from '../../../../convex/_generated/api'
 import { ContextSidebarToggle } from '@/components/layout/AppBreadcrumbProvider'
 import { FloatingBar, FLOATING_BAR_INSET, FLOATING_BUTTON } from '@/components/layout/FloatingBar'

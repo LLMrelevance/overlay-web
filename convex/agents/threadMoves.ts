@@ -7,7 +7,7 @@ import { requireServerSecret } from '../lib/auth'
 import { workspacePlanTierFor } from '../billing/planTier'
 import { localThreadCopyTranscript } from '../../src/shared/agents/local-thread-copy'
 import { ownImportedChat, personalChief } from '../lib/importedChats'
-import { IMPORTED_CHAT_SOURCE_NAMES, importedChatInstructions } from '@overlay/app-core/imported-chats'
+import { IMPORTED_CHAT_SOURCE_NAMES, importedChatInstructions } from '@overlay/desktop-bridge/imported-chats'
 import { namedFolderChanges, type StoredWorkChange } from '../../src/shared/agents/folder-changes'
 import { chainBodies, earlierPlaces, inThread, latestPlace, type Place } from './threadChain'
 

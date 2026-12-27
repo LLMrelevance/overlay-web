@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useConvexAuth, useQuery } from 'convex/react'
 import type { DesktopBridge, LocalChatFound, LocalChatSummary } from '@overlay/desktop-bridge'
-import type { ImportedChatSource } from '@overlay/app-core/imported-chats'
+import type { ImportedChatSource } from '@overlay/desktop-bridge/imported-chats'
 import { api } from '../../../../convex/_generated/api'
 import { useDesktopBridge } from '@/components/desktop/DesktopProvider'
 import { useLocalThreadOwner, type LocalThreadOwner } from '@/components/desktop/useLocalThreads'

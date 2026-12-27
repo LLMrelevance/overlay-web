@@ -1,4 +1,4 @@
-import type { ImportedChat, ImportedMessage } from '@overlay/app-core/imported-chats'
+import type { ImportedChat, ImportedMessage } from '@overlay/desktop-bridge/imported-chats'
 
 /**
  * Chats are sent a few at a time, and a long one in several pieces: a call holds at most this much, well under what one

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Loader2, LockKeyhole, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@overlay/ui/primitives'
-import { IMPORTED_CHAT_SOURCE_NAMES, type ComputerChatSource } from '@overlay/app-core/imported-chats'
+import { IMPORTED_CHAT_SOURCE_NAMES, type ComputerChatSource } from '@overlay/desktop-bridge/imported-chats'
 import { useLocalSetupImport } from '@/components/desktop/LocalSetupList'
 import { StageButton, StageScreen } from '@/components/stage/Stage'
 import { Tick } from '@/features/chat-import/components/ChatPickerDialog'
