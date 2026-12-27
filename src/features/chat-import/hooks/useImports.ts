@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useConvexAuth, useQuery } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import type { DesktopBridge, LocalChatFound, LocalChatSummary } from '@overlay/desktop-bridge'
 import type { ImportedChatSource } from '@overlay/desktop-bridge/imported-chats'
 import { api } from '../../../../convex/_generated/api'
+import { useConvexAuth, useQueries, type RequestForQueries } from '@/components/providers/convex-hooks'
 import { useDesktopBridge } from '@/components/desktop/DesktopProvider'
 import { useLocalThreadOwner, type LocalThreadOwner } from '@/components/desktop/useLocalThreads'
 import { useWorkspaceHref } from '@/hooks/use-workspace-href'
@@ -72,10 +73,18 @@ export function useLocalChatScan(workspaceId: string | null | undefined) {
   return { available: Boolean(bridge), bridge, owner, found, scan }
 }
 
-/** What the person imported from export files and the exports they are waiting for. Undefined while loading. */
-export function useImportOverview(workspaceId: string | null | undefined) {
+type ImportOverview = FunctionReturnType<typeof api.chat.importedChats.overview>
+
+/**
+ * What the person imported from export files and the exports they are waiting for. Undefined while loading, and when it
+ * can't be read: the sidebar asks on every page, so a failure here must not take the page down.
+ */
+export function useImportOverview(workspaceId: string | null | undefined): ImportOverview | undefined {
   const { isAuthenticated } = useConvexAuth()
-  return useQuery(api.chat.importedChats.overview, workspaceId && isAuthenticated ? { workspaceId } : 'skip')
+  const queries = useMemo((): RequestForQueries => workspaceId && isAuthenticated
+    ? { overview: { query: api.chat.importedChats.overview, args: { workspaceId } } } : {}, [workspaceId, isAuthenticated])
+  const { overview } = useQueries(queries)
+  return overview instanceof Error ? undefined : overview as ImportOverview | undefined
 }
 
 /** How many imported chats the person has here, from files and this computer; null until both are known. */
