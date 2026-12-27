@@ -21,6 +21,7 @@ import {
   type GenerationResult,
   type RestoredOutputGroup,
 } from '@overlay/chat-core'
+import { withoutAttachmentNote } from './messageText'
 import { completePersonalBlocks } from './personalStream'
 import { MAX_NATIVE_TRANSCRIPT_SOURCE_COUNT } from './nativeTranscriptLimits'
 import { safePublicUrl } from './nativeChatTranscriptProjection'
@@ -342,7 +343,7 @@ function userView(message: Message | null, turnId: string): ChatTranscriptUserVi
     }
   }
   // The server notes attachments in the saved text ("[Attached 1 image]"); the picture itself already says that.
-  const { bodyText, docNames } = splitUserDisplayText(message.content.replace(/\[Attached [^\]]*\]/g, ''))
+  const { bodyText, docNames } = splitUserDisplayText(withoutAttachmentNote(message.content))
   const indexedAttachments = (message.indexedAttachments ?? []).map((attachment) => ({
     name: attachment.name,
     fileIds: [...attachment.fileIds],

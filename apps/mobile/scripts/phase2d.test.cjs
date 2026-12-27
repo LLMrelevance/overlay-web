@@ -282,3 +282,13 @@ test('lists put pinned rows first, then the newest, and say who wrote the last m
   assert.equal(previewLine({ text: 'On my way', mine: false, authorName: 'Maya Chen', others: [] }, true), 'Maya: On my way')
   assert.equal(previewLine({ text: '', mine: true }, false), '')
 })
+
+test('a chat saved with a subscription model waits for the subscriptions and never moves to another model', () => {
+  const { savedChatModel } = load('lib/chatModels.ts')
+  const hosted = { id: 'claude-sonnet-4-6', name: 'Sonnet', provider: 'anthropic' }
+  const connected = { id: 'byok/conn1/gpt-5.6-luna', name: 'Luna', provider: 'openai' }
+  assert.equal(savedChatModel([hosted], connected.id, false).id, connected.id)
+  assert.equal(savedChatModel([hosted, connected], connected.id, true).name, 'Luna')
+  assert.equal(savedChatModel([hosted], connected.id, true), undefined)
+  assert.equal(savedChatModel([hosted], 'gone-model', false), undefined)
+})

@@ -16,7 +16,8 @@ export function ProviderModelsBridge() {
     ready && isInitialized && activeWorkspaceId ? { workspaceId: activeWorkspaceId } : null,
     activeWorkspaceId,
   )
-  const models = useMemo(() => byokConnectionsToChatModels(connections.data ?? []), [connections.data])
+  // Null until they are known, so a chat saved with one waits for it and doesn't move to another model.
+  const models = useMemo(() => connections.data ? byokConnectionsToChatModels(connections.data) : null, [connections.data])
   useEffect(() => { setConnectedModels(models) }, [models, setConnectedModels])
   return null
 }

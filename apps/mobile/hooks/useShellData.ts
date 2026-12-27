@@ -21,18 +21,24 @@ export function useShellChats(workspaceId: string | null, scope: 'personal' | 'w
     let notifications: Array<{ conversationId?: string; readAt?: number }> = []
     // Your own chats, and in Workspace the people and channels too: an empty list means nothing until both are in.
     const waiting = new Set(scope === 'workspace' ? ['personal', 'rooms'] : ['personal'])
-    const emit = (from?: 'personal' | 'rooms') => {
+    const failed = new Set<string>()
+    const report = () => {
+      setLoading(waiting.size > 0 && failed.size === 0)
+      setError(failed.size ? 'Unable to load conversations. Check your connection.' : null)
+    }
+    const emit = (from: 'personal' | 'rooms' | 'notifications') => {
       if (active) {
-        if (from) waiting.delete(from)
+        waiting.delete(from)
+        failed.delete(from)
         setChats(withUnreadActivity([...personal, ...rooms], notifications))
-        setLoading(waiting.size > 0)
-        setError(null)
+        report()
       }
     }
-    const fail = () => {
+    // Kept for each list, so news from one can't hide that another didn't load.
+    const fail = (from: 'personal' | 'rooms' | 'notifications') => {
       if (active) {
-        setError('Unable to load conversations. Check your connection.')
-        setLoading(false)
+        failed.add(from)
+        report()
       }
     }
     const personalArgs: Omit<FunctionArgs<typeof api.chat.personal.list>, 'paginationOpts'> = {
@@ -53,7 +59,7 @@ export function useShellChats(workspaceId: string | null, scope: 'personal' | 'w
         }))
         emit('personal')
       },
-      fail,
+      () => fail('personal'),
     )
     const stopRooms =
       scope === 'workspace'
@@ -69,7 +75,7 @@ export function useShellChats(workspaceId: string | null, scope: 'personal' | 'w
               }))
               emit('rooms')
             },
-            fail,
+            () => fail('rooms'),
           )
         : () => undefined
     const stopNotifications =
@@ -79,9 +85,9 @@ export function useShellChats(workspaceId: string | null, scope: 'personal' | 'w
             { workspaceId },
             (value) => {
               notifications = value ?? []
-              emit()
+              emit('notifications')
             },
-            fail,
+            () => fail('notifications'),
           )
         : () => undefined
     return () => {

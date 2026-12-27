@@ -58,7 +58,7 @@ import { submitPersonalTurn, watchPersonalExecution, type PersonalRun, type Pers
 import { getRequestWorkspaceId } from '../../services/appApi'
 import { useFavoriteModels } from '../../hooks/useFavoriteModels'
 import { useComposerKeyboardVisible } from '../../hooks/useComposerKeyboardVisible'
-import { resolveAutoModel, sortChatModels } from '../../lib/chatModels'
+import { resolveAutoModel, savedChatModel, sortChatModels } from '../../lib/chatModels'
 import { getComposerBottomInset } from '../../lib/keyboardLayout'
 import { ModelPicker } from './ModelPicker'
 import { AgentQuestionCard } from '../agents/AgentQuestionCard'
@@ -361,7 +361,7 @@ function ChatScreenOwner({
   const navigation = useNavigation<{ setParams: (params: { id?: string; newChatIntent?: string | undefined }) => void }>()
   const { theme, isDark } = useTheme()
   const { openDrawer, drawerVisible } = useDrawer()
-  const { entitlements, chatModels, imageModels, videoModels, uiSettings, capabilities } = useAppSession()
+  const { entitlements, chatModels, connectedModelsLoaded, imageModels, videoModels, uiSettings, capabilities } = useAppSession()
   const { isAuthenticated, isLoading: isAuthLoading, user } = useAuth()
   const { favoriteIds, toggleFavorite } = useFavoriteModels(user?.id)
   const [autoSelected, setAutoSelected] = useState(true)
@@ -449,6 +449,11 @@ function ChatScreenOwner({
   const committedAuthorityRef = useRef(false)
   const nativeDraftSaveRef = useRef<((state: DraftModalState, scope: NativeTranscriptScope) => Promise<void>) | null>(null)
   const initializedRouteKeyRef = useRef<string | null>(null)
+  // The newest list, for a chat that finishes loading after the subscriptions do.
+  const catalogRef = useRef({ chatModels, connectedModelsLoaded })
+  useLayoutEffect(() => { catalogRef.current = { chatModels, connectedModelsLoaded } }, [chatModels, connectedModelsLoaded])
+  const findSavedModel = useCallback((models: ChatModel[], id: string | null | undefined) =>
+    savedChatModel([...models, ...catalogRef.current.chatModels], id, catalogRef.current.connectedModelsLoaded), [])
   const completedRouteKeyRef = useRef<string | null>(null)
   const readinessResumeRouteRef = useRef<string | null>(null)
   const ownedDraftPromotionRef = useRef<OwnedDraftPromotion | null>(null)
@@ -868,7 +873,7 @@ function ChatScreenOwner({
 
         const preferredModelId = chat.actModelId || chat.askModelIds?.[0] || chat.modelId
         const nextSelected =
-          models.find((model) => model.id === preferredModelId) ||
+          findSavedModel(models, preferredModelId) ||
           models[0] ||
           null
         setSelectedModel(nextSelected)
@@ -881,7 +886,7 @@ function ChatScreenOwner({
         if (ownsOperation) operation.finish()
       }
     },
-    [beginOperation, persistLastOpenedChat, routeKind, router],
+    [beginOperation, findSavedModel, persistLastOpenedChat, routeKind, router],
   )
 
   const createConversation = useCallback(
@@ -898,7 +903,7 @@ function ChatScreenOwner({
         if (ownsOperation) operation.finish()
         return null
       }
-      const preferredModel = preferredId ? models.find((m) => m.id === preferredId) : undefined
+      const preferredModel = findSavedModel(models, preferredId)
       const modelId = preferredModel && !(isFreeTier && preferredModel.cost > 0)
         ? preferredModel.id
         : isFreeTier
@@ -929,7 +934,7 @@ function ChatScreenOwner({
       setExecution(null)
       setAutoSelected(true)
       setSelectedModel(
-        models.find((model) => model.id === created.modelId) ||
+        findSavedModel(models, created.modelId) ||
           models[0] ||
           null,
       )
@@ -940,7 +945,7 @@ function ChatScreenOwner({
       if (ownsOperation) operation.finish()
       return created
     },
-    [beginOperation, entitlements?.tier, uiSettings.defaultActModelId],
+    [beginOperation, entitlements?.tier, findSavedModel, uiSettings.defaultActModelId],
   )
 
   const previousWorkspaceId = useRef(activeWorkspaceId)
@@ -1010,7 +1015,7 @@ function ChatScreenOwner({
       const isFreeTier = entitlements?.tier === 'free'
       const persistedId = uiSettings.defaultActModelId || await getLastSelectedModelId(operation.workspaceId ?? undefined).catch(() => null)
       if (persistedId) {
-        const match = models.find((m) => m.id === persistedId)
+        const match = findSavedModel(models, persistedId)
         // For free tier, don't restore a previously selected premium model
         if (match && !(isFreeTier && match.cost > 0)) return match
       }
@@ -1101,6 +1106,7 @@ function ChatScreenOwner({
     createConversation,
     clearConversationScope,
     entitlements?.tier,
+    findSavedModel,
     hydrateConversation,
     invalidateOperations,
     navigation,
@@ -1118,13 +1124,17 @@ function ChatScreenOwner({
       void orderedChatModels(chatModels).then((models) => {
         if (!isMounted || !mountedRef.current) return
         setAvailableModels(models)
-        setSelectedModel((current) => current ? models.find((model) => model.id === current.id) ?? current : current)
+        setSelectedModel((current) => {
+          if (!current) return current
+          // A saved connected model that turns out to be gone gives way to the first one, as an unknown model does.
+          return models.find((model) => model.id === current.id) ?? (connectedModelsLoaded && isByokModelId(current.id) ? models[0] ?? current : current)
+        })
       })
     }
     return () => {
       isMounted = false
     }
-  }, [chatModels])
+  }, [chatModels, connectedModelsLoaded])
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {

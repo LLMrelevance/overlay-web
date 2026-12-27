@@ -108,6 +108,9 @@ test('the note the server saves for an attachment stays out of the bubble', () =
     user('photo-user', 'photo-turn', { content: 'What is in this photo?\n\n[Attached 1 image]' }),
   ]).exchanges
   assert.equal(exchange.user.text, 'What is in this photo?')
+  const textOf = (content) => toNativeChatTranscriptView([user('u', 't', { content })]).exchanges[0].user.text
+  assert.equal(textOf('Compare these\n\n[Attached 2 images, 1 file: a [1].png, b.pdf]'), 'Compare these')
+  assert.equal(textOf('Explain "[Attached to the ticket]" please'), 'Explain "[Attached to the ticket]" please')
 })
 
 test('a picture that was never made shows as failed, not as a missing preview', () => {

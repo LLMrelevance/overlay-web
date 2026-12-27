@@ -197,7 +197,7 @@ Module._load = function (request, parent, isMain) {
         watchPersonalExecution: (workspaceId, conversationId, onValue) => { state.runListeners.push({ workspaceId, conversationId, onValue }); return () => { state.runStops += 1 } },
       },
       '../../services/appApi': { getRequestWorkspaceId: () => state.workspaceId }, '../../hooks/useFavoriteModels': { useFavoriteModels: () => ({ favoriteIds: [], toggleFavorite() {} }) },
-      '../../hooks/useComposerKeyboardVisible': { useComposerKeyboardVisible: () => false }, '../../lib/chatModels': { resolveAutoModel: x => x[0], sortChatModels: x => x }, '../../lib/keyboardLayout': { getComposerBottomInset: () => 0 },
+      '../../hooks/useComposerKeyboardVisible': { useComposerKeyboardVisible: () => false }, '../../lib/chatModels': { resolveAutoModel: x => x[0], sortChatModels: x => x, savedChatModel: (models, id) => models.find(model => model.id === id) }, '../../lib/keyboardLayout': { getComposerBottomInset: () => 0 },
       '@react-navigation/elements': { useHeaderHeight: () => 0 }, './ModelPicker': { ModelPicker: MockModelPicker }, '../agents/AgentQuestionCard': { AgentQuestionCard: 'AgentQuestionCard' }, './cards': { ApprovalCard: 'ApprovalCard' }, './ChatViews': { ChatHeader: MockChatHeader, EmptyPersonalChat: () => null }, '../ui/NativePageSheet': { NativePageSheet: p => p.children || null },
       '../../lib/personalStream': { appendPersonalBlock: (blocks, chunk) => {
         const next = [...(blocks ?? [])]

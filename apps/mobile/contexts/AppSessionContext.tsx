@@ -47,8 +47,10 @@ type AppSessionContextValue = {
   uiSettings: AppSettings
   /** Overlay's own models, then those of the subscriptions and API keys this person can use here. */
   chatModels: ChatModel[]
-  /** For `ProviderModelsBridge`, which knows the open workspace. */
-  setConnectedModels: (models: ChatModel[]) => void
+  /** False until the subscriptions and API keys of the open workspace are known. */
+  connectedModelsLoaded: boolean
+  /** For `ProviderModelsBridge`, which knows the open workspace. Null while they load. */
+  setConnectedModels: (models: ChatModel[] | null) => void
   imageModels: ImageModel[]
   videoModels: VideoModel[]
   featureFlags: AppFeatureFlags
@@ -110,7 +112,7 @@ export function AppSessionProvider({
   const [error, setError] = useState<string | null>(null)
   const [workspaceSetupRequired, setWorkspaceSetupRequired] = useState(false)
   const [bootstrapWorkspaceId, setBootstrapWorkspaceId] = useState<string | null>(null)
-  const [connectedModels, setConnectedModels] = useState<ChatModel[]>([])
+  const [connectedModels, setConnectedModels] = useState<ChatModel[] | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -240,7 +242,7 @@ export function AppSessionProvider({
 
   // One list for as long as its models are the same: screens reload their model choice when it changes.
   const chatModels = useMemo(
-    () => [...(bootstrap?.chatModels ?? []), ...(bootstrap ? connectedModels : [])],
+    () => [...(bootstrap?.chatModels ?? []), ...(bootstrap ? connectedModels ?? [] : [])],
     [bootstrap, connectedModels],
   )
 
@@ -251,6 +253,7 @@ export function AppSessionProvider({
       entitlements: bootstrap?.entitlements ?? null,
       uiSettings,
       chatModels,
+      connectedModelsLoaded: connectedModels !== null,
       setConnectedModels,
       imageModels: bootstrap?.imageModels ?? [],
       videoModels: bootstrap?.videoModels ?? [],

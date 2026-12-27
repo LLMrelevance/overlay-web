@@ -1,3 +1,4 @@
+import { File as CacheFile } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { writeCacheFile } from '../lib/cachedFile'
 import { appRequest } from './appApi'
@@ -9,10 +10,14 @@ const PREVIEW_EDGE = 1400
 const MAX_INLINE_CHARS = 1_300_000
 const MAX_KEPT = 24
 
+/** Full pictures are large in memory, so only a few are prepared at once. */
+const MAX_AT_ONCE = 2
+
+let running = 0
+const queue: Array<() => void> = []
 const loaded = new Map<string, Promise<string>>()
 
 async function download(url: string, workspaceId: string): Promise<string> {
-  if (/^(?:data:image\/|file:)/.test(url)) return url
   const target = new URL(url, AUTH_BASE_URL)
   // Only Overlay's own files are asked for with the session; it never goes to another site.
   const own = target.origin === new URL(AUTH_BASE_URL).origin && target.pathname.startsWith('/api/v1/files/')
@@ -27,7 +32,17 @@ async function download(url: string, workspaceId: string): Promise<string> {
 
 async function prepare(url: string, workspaceId: string): Promise<string> {
   if (/^data:image\/(?:png|jpeg|webp|gif);base64,/.test(url) && url.length <= MAX_INLINE_CHARS) return url
+  if (/^(?:data:image\/|file:)/.test(url)) return preview(url)
   const uri = await download(url, workspaceId)
+  try {
+    return await preview(uri)
+  } finally {
+    // The preview is all that's shown; the full picture would only fill the device.
+    try { new CacheFile(uri).delete() } catch { /* iOS clears the cache folder itself. */ }
+  }
+}
+
+async function preview(uri: string): Promise<string> {
   const original = await ImageManipulator.manipulate(uri).renderAsync()
   const context = ImageManipulator.manipulate(uri)
   if (Math.max(original.width, original.height) > PREVIEW_EDGE) {
@@ -39,12 +54,25 @@ async function prepare(url: string, workspaceId: string): Promise<string> {
   return `data:image/webp;base64,${saved.base64}`
 }
 
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= MAX_AT_ONCE) await new Promise<void>((resolve) => queue.push(resolve))
+  else running += 1
+  try {
+    return await work()
+  } finally {
+    // The next one takes over this place.
+    const next = queue.shift()
+    if (next) next()
+    else running -= 1
+  }
+}
+
 /** A picture ready to draw in the transcript. Kept, so scrolling back or reopening a chat doesn't download it again. */
 export function loadTranscriptPicture(url: string, workspaceId: string): Promise<string> {
   const key = `${workspaceId}\n${url}`
   const known = loaded.get(key)
   if (known) return known
-  const pending = prepare(url, workspaceId)
+  const pending = inTurn(() => prepare(url, workspaceId))
   loaded.set(key, pending)
   pending.catch(() => { if (loaded.get(key) === pending) loaded.delete(key) })
   for (const old of [...loaded.keys()].slice(0, -MAX_KEPT)) loaded.delete(old)

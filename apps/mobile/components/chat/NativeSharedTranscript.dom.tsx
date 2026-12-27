@@ -386,9 +386,24 @@ const PICTURE_BOX = 'overflow-hidden rounded-xl border border-(--border) bg-(--s
 function NativePicture({ label, load, open }: { label: string; load: () => Promise<string | null>; open?: () => void }) {
   const [picture, setPicture] = useState<{ src: string | null; attempt: number } | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [near, setNear] = useState(false)
+  const boxRef = useRef<HTMLDivElement>(null)
   const loadRef = useRef(load)
   useLayoutEffect(() => { loadRef.current = load }, [load])
+  // A chat can hold many large pictures, so each is fetched when it comes within about a screen of view.
   useEffect(() => {
+    const box = boxRef.current
+    if (near) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- With nothing to watch for, load it now.
+    if (!box || typeof IntersectionObserver === 'undefined') { setNear(true); return }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setNear(true)
+    }, { root: box.closest('[data-slot="message-scroller-viewport"]'), rootMargin: '800px 0px' })
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [near])
+  useEffect(() => {
+    if (!near) return
     let active = true
     const run = async () => {
       let src: string | null = null
@@ -401,8 +416,8 @@ function NativePicture({ label, load, open }: { label: string; load: () => Promi
     }
     void run()
     return () => { active = false }
-  }, [attempt])
-  if (picture?.attempt !== attempt) return <div className={`${PICTURE_BOX} h-52 w-64 max-w-full`} role="status" aria-label={`Loading ${label.toLowerCase()}`} />
+  }, [attempt, near])
+  if (picture?.attempt !== attempt) return <div ref={boxRef} className={`${PICTURE_BOX} h-52 w-64 max-w-full`} role="status" aria-label={`Loading ${label.toLowerCase()}`} />
   if (!picture.src) {
     return <div className={`${PICTURE_BOX} flex items-center gap-2 px-3 py-2 text-sm text-(--muted)`}>
       <span>Couldn’t load this picture</span>
