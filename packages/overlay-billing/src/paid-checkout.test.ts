@@ -43,10 +43,10 @@ test('success URLs, trialing status and paid-looking metadata are insufficient w
   await assert.rejects(stale.verify(), /period is not funded/)
 })
 
-test('a coupon that covers the whole first month activates the plan without a payment', async () => {
+test('a coupon that covers the whole first month activates the plan (Stripe reports it as paid)', async () => {
   const gift = fixture()
-  gift.session.payment_status = 'no_payment_required'
-  await assert.rejects(async () => { gift.invoice.amount_paid = 0; await gift.verify() }, /invoice has not been confirmed/)
+  gift.invoice.amount_paid = 0
+  await assert.rejects(gift.verify(), /invoice has not been confirmed/)
   Object.assign(gift.invoice, { total: 0, amount_due: 0, total_discount_amounts: [{ amount: 800 }] })
   assert.equal((await gift.verify()).planAmountCents, 800)
 })

@@ -174,12 +174,6 @@ test('checkout success without paid invoice proof cannot activate the workspace'
     return { providerSessionId: 'cs_unfunded', providerCustomerId: 'cus_workspace', providerSubscriptionId: 'sub_workspace', status: 'active', planAmountCents: 800 }
   } }), repository: repository({ async upsertBillingAccountSubscription() { writes++; return null } }) })
   await assert.rejects(service.verify({ actorUserId: 'owner', workspaceId: 'workspace_1', sessionId: 'cs_unfunded', kind: 'paid_plan' }), /Subscription verification failed/)
-  // A coupon can cover the whole month: no payment, but a covered invoice.
-  const gifted = provider()
-  const giftedService = fixture({ role: 'owner', provider: provider({ async verifyCheckoutSession(args) {
-    return { ...await gifted.verifyCheckoutSession!(args), paymentStatus: 'no_payment_required' }
-  } }) })
-  assert.equal((await giftedService.verify({ actorUserId: 'owner', workspaceId: 'workspace_1', sessionId: 'cs_gift', kind: 'paid_plan' })).amountCents, 800)
   assert.equal(writes, 0)
 })
 

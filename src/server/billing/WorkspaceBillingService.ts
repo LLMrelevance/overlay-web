@@ -306,8 +306,7 @@ export class WorkspaceBillingService {
     }
     if (args.kind === 'paid_plan') {
       if (!verification.providerSubscriptionId || !verification.providerPriceId || !verification.providerCustomerId
-        || verification.status !== 'active'
-        || (verification.paymentStatus !== 'paid' && verification.paymentStatus !== 'no_payment_required')
+        || verification.status !== 'active' || verification.paymentStatus !== 'paid'
         || !verification.paidInvoiceId || !verification.paidPeriodStart || !verification.paidPeriodEnd) {
         this.fail('Subscription verification failed.', 400)
       }
