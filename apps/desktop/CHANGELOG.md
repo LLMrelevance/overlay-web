@@ -5,7 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-- Settings → Import finds your Claude Code, Codex and other coding chats on this computer, so agents can learn from them and you can continue one in Overlay.
+## [0.16.0] - 2026-12-28
+
+- Agents in threads kept on this computer can type into pages in your own Chrome through the Overlay extension. They ask you before typing and before clicks that need confirming, unless the thread has full access.
+- Bring your old Codex and Claude Code chats from this computer into Overlay.
+- Bundles Agent Host 0.16.0.
 
 ## [0.15.0] - 2026-12-27
 

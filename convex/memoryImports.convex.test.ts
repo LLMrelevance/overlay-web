@@ -27,11 +27,11 @@ async function fixture({ billing = false } = {}) {
     await ctx.db.insert('nativeDeploymentPolicies', {
       key: 'web', sequence: 1, challenge: 'c', sourceOrigin: 'https://app.example.test', expiresAt: now + 40 * 86_400_000,
       snapshot: {
-        version: 1, backendUrl: 'https://fixture.convex.cloud', revision: 'a'.repeat(64), features: { billing, memory: true },
+        version: 1, backendUrl: 'https://fixture.convex.cloud', revision: 'a'.repeat(64), features: { billing, memory: true, modelRouting: true },
         rollout: { stage: 'general', internalWorkspaceIds: '', invitedWorkspaceIds: '' },
       },
     } as never)
-    await ctx.db.insert('authorizationRoles', { roleId: 'member', name: 'Member', capabilities: ['memory.use'], isSystem: true, createdAt: 1, updatedAt: 1 } as never)
+    await ctx.db.insert('authorizationRoles', { roleId: 'member', name: 'Member', capabilities: ['memory.use', 'models.use'], isSystem: true, createdAt: 1, updatedAt: 1 } as never)
     await ctx.db.insert('workspaces', { workspaceId, kind: 'organization', name: 'QA', slug: 'qa', status: 'active', createdAt: 1, updatedAt: 1 })
     for (const userId of ['alice', 'bob']) {
       await ctx.db.insert('workspacePrincipals', { workspaceId, principalId: `p-${userId}`, userId, type: 'human', displayName: userId, createdAt: 1, updatedAt: 1 })
@@ -193,4 +193,40 @@ test('people edit, delete and restore their own memories only', async () => {
   expect(await bob.mutation(api.knowledge.memoryEdits.restoreMany, args)).toBe(0)
   expect(await alice.mutation(api.knowledge.memoryEdits.restoreMany, args)).toBe(1)
   expect(await live()).toHaveLength(1)
+})
+
+test('text waiting in any number of imports, in every workspace, counts toward the limit', async () => {
+  const { t, alice, bob } = await fixture()
+  const seed = (count: number, state: 'waiting' | 'done') => t.run(async ctx => {
+    for (let index = 0; index < count; index++) await ctx.db.insert('memoryImports', {
+      workspaceId: `other-${index % 3}`, userId: 'alice', requestId: `${state}-${index}`, state, parts: 1, pieces: 25, piecesDone: 0, added: 0, skipped: 0, createdAt: index, updatedAt: index,
+    })
+  })
+  await seed(200, 'waiting')
+  await seed(150, 'done')
+  const args = { workspaceId, requestId: 'one-more', text: facts(3) }
+  await expect(alice.mutation(api.knowledge.memoryImports.add, args)).rejects.toThrow('TOO_MUCH_WAITING')
+  await bob.mutation(api.knowledge.memoryImports.add, args)
+})
+
+test('someone who may not use the model gets each line as a memory, and the model is never called', async () => {
+  const { t, alice, settle, live } = await fixture()
+  mocks.generate.mockResolvedValue({ status: 'ok', object: { memories: [] } })
+  const add = async (requestId: string, from: number) => { await alice.mutation(api.knowledge.memoryImports.add, { workspaceId, requestId, text: facts(3, from) }); await settle() }
+  const grant = (principalType: 'user' | 'role', principalId: string) => t.run(ctx => ctx.db.insert('authorizationResourceGrants', {
+    grantId: `${principalType}-${principalId}`, resourceType: 'model', resourceId: 'fixture/model', principalType, principalId, accessRole: 'viewer', createdAt: 1, updatedAt: 1,
+  }))
+  await grant('user', 'bob')
+  await add('restricted', 0)
+  expect(mocks.generate).not.toHaveBeenCalled()
+  expect(await live()).toHaveLength(3)
+
+  await grant('role', 'member')
+  await add('granted', 10)
+  expect(mocks.generate).toHaveBeenCalledTimes(1)
+
+  await t.run(async ctx => { const role = (await ctx.db.query('authorizationRoles').first())!; await ctx.db.patch(role._id, { capabilities: ['memory.use'] } as never) })
+  await add('no capability', 20)
+  expect(mocks.generate).toHaveBeenCalledTimes(1)
+  expect(await live()).toHaveLength(6)
 })
