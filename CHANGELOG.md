@@ -5,6 +5,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 ## Unreleased
 
 - Agent Host 0.16.0 lets agents in threads on your computer type into pages in your own Chrome. It asks you before typing and before clicks that need confirming, unless the thread has full access. It is ready for the Desktop release that bundles it.
+- The backend can now turn text of any length into memories in the background, ready for the new Memories page.
 - The self-hosting docs now have Google Cloud and Azure install guides next to AWS, covering the Convex backend, database, Redis, storage and secrets on each cloud. The AWS guide now says plainly that users' browsers must reach the Convex backend.
 - Agents in threads on your computer can now use your own Chrome through the Overlay extension, as cloud threads can. If the extension isn't connected, they say what to turn on instead of opening another browser or taking over your screen. Typing and confirmed clicks need the next Overlay Desktop release, which asks you first.
 - The setup tour now shows the same narrow sidebar as the app, naming each place in a tooltip beside its icon and listing Files, Extensions and Automations in the More menu. In dark mode, setup's Connect and Allow buttons now stand out from their rows.
