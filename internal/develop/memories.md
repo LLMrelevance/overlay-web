@@ -23,7 +23,7 @@ Decisions:
   rest waits and goes on by itself. Only 5,000 waiting pieces are refused, counted over all of the person's
   unfinished imports in every workspace.
 - **The person must be allowed to use the model** (`models.use`, and a grant when the model is restricted). `run` asks
-  before every batch; without it each line becomes a memory and no model is called.
+  before every batch; without it each line becomes a memory and no model is called. The profile summary asks the same.
 - **The model runs on the workspace's budget**, checked before and charged after each call (`convex/lib/billedGeneration.ts`,
   shared with chat memory extraction). Without budget, as on Free, or without a usable answer after reading the text again in
   halves, each line becomes a memory and its topic is guessed from its words. Nothing the person gave is dropped.

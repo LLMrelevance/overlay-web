@@ -229,4 +229,11 @@ test('someone who may not use the model gets each line as a memory, and the mode
   await add('no capability', 20)
   expect(mocks.generate).toHaveBeenCalledTimes(1)
   expect(await live()).toHaveLength(6)
+
+  // Nor is one called to summarize the profile afterwards. With permission it gets as far as the budget.
+  const compile = (ownerId: string) => t.action(internal.knowledge.memoryProfiles.compileInternal, { ownerId, workspaceId, billingActorUserId: ownerId, force: true })
+  expect(await compile('alice')).toEqual({ compiled: false, reason: 'model_not_allowed' })
+  await t.run(async ctx => { const role = (await ctx.db.query('authorizationRoles').first())!; await ctx.db.patch(role._id, { capabilities: ['memory.use', 'models.use'] } as never) })
+  vi.stubEnv('INTERNAL_API_SECRET', '')
+  expect(await compile('alice')).toEqual({ compiled: false, reason: 'background_budget_exhausted' })
 })
