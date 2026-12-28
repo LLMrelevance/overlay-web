@@ -190,7 +190,7 @@ function MemoryList({ workspaceId, base, importId }: { workspaceId: string; base
     <>
       <ConfirmDialog isOpen={sharing !== null} destructive={false} busy={busy} busyLabel="Sharing…"
         title={sharing && sharing.length > 1 ? `Share ${memoryCount(sharing.length)}?` : 'Share this memory?'}
-        description={`Everyone in ${workspaceName} will see it, and their agents can use it. This can’t be undone.`}
+        description={`Everyone in ${workspaceName} will see ${sharing && sharing.length > 1 ? 'them, and their agents can use them' : 'it, and their agents can use it'}. This can’t be undone.`}
         confirmLabel="Share" onConfirm={() => void confirmShare()} onCancel={() => setSharing(null)} />
       <MemoryFilters counts={counts} topic={topic} words={words} onWords={setWords} onTopic={id => { clear(); setTopic(id) }}
         onSearch={() => { clear(); setWords(''); setTopic(null) }}>
@@ -296,7 +296,7 @@ function MemoryFilters({ counts, topic, words, onTopic, onWords, onSearch, child
       {words !== null ? (
         <div className="flex h-8 flex-1 items-center gap-2 rounded-full bg-(--soft-group) pr-1 pl-3">
           <Search size={15} className="shrink-0 text-(--muted)" />
-          <Input autoFocus aria-label="Search memories" placeholder="Search memories" value={words} onChange={event => onWords(event.target.value)}
+          <Input autoFocus data-own-escape aria-label="Search memories" placeholder="Search memories" value={words} onChange={event => onWords(event.target.value)}
             onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); onWords(null) } }}
             className="h-7 flex-1 border-0 bg-transparent px-0 text-[13px] shadow-none focus-visible:ring-0" />
           <Button variant="ghost" size="icon-xs" className="rounded-full" aria-label="Close search" onClick={() => onWords(null)}><X size={14} /></Button>

@@ -6,6 +6,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 - Settings → Memories is new: paste everything another AI knows about you, or add files, at any length, and Overlay splits, sorts and saves it in the background. You no longer pick a type or importance, and "too many chunks" is gone.
 - Settings → Import shows each tool on your computer closed, with one tick for everything in it. The desktop app no longer tells you to get the app; an older version offers its update instead.
+- Messages, such as the one with Undo after a delete, now appear above open windows and can be clicked there.
 - The self-hosting docs now have Google Cloud and Azure install guides next to AWS, covering the Convex backend, database, Redis, storage and secrets on each cloud. The AWS guide now says plainly that users' browsers must reach the Convex backend.
 - Agents in threads on your computer can now use your own Chrome through the Overlay extension, as cloud threads can. If the extension isn't connected, they say what to turn on instead of opening another browser or taking over your screen. Typing and confirmed clicks need the next Overlay Desktop release, which asks you first.
 - The setup tour now shows the same narrow sidebar as the app, naming each place in a tooltip beside its icon and listing Files, Extensions and Automations in the More menu. In dark mode, setup's Connect and Allow buttons now stand out from their rows.

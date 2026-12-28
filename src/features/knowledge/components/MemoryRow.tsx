@@ -80,7 +80,7 @@ export function MemoryRow({ memory, agent, workspaceName, now, open, selected, p
           <div className="pr-1 pb-2 pl-0.5">
             {editing ? (
               <>
-                <Textarea aria-label="Edit memory" autoFocus rows={3} value={draft} disabled={saving} onChange={event => setDraft(event.target.value)}
+                <Textarea aria-label="Edit memory" data-own-escape autoFocus rows={3} value={draft} disabled={saving} onChange={event => setDraft(event.target.value)}
                   onKeyDown={event => {
                     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); void save() }
                     if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); setDraft(null) }

@@ -224,6 +224,8 @@ function SettingsDialogContent({ location, onClose }: { location: SettingsLocati
     <DialogContent
       showCloseButton={false}
       aria-describedby={undefined}
+      // A field that Escape closes by itself, such as search, leaves Settings open.
+      onEscapeKeyDown={(event) => { if (event.target instanceof Element && event.target.closest('[data-own-escape]')) event.preventDefault() }}
       onOpenAutoFocus={(event) => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus() }}
       className={cn(
         'settings-panel flex outline-none! h-[min(700px,calc(100dvh-48px))] w-[min(1000px,calc(100vw-32px))] gap-0 overflow-hidden rounded-[22px] bg-(--settings-page) p-0',
