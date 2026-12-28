@@ -540,7 +540,10 @@ export class StripeBillingProvider implements BillingProvider {
       if (!providerSubscriptionId) throw new Error('Subscription not found')
       return { providerSessionId: checkoutSession.id, providerSubscriptionId, trial: true }
     }
-    if (checkoutSession.payment_status !== 'paid') throw new Error('Payment not completed')
+    // A coupon can cover the whole first month, and then Stripe takes no payment. The invoice below is the proof.
+    if (checkoutSession.payment_status !== 'paid' && checkoutSession.payment_status !== 'no_payment_required') {
+      throw new Error('Payment not completed')
+    }
 
     const subscription = getSubscriptionObject(checkoutSession.subscription)
     if (!subscription) {
