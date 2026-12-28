@@ -17,8 +17,9 @@
 .slot svg { opacity: 0; transform: scale(.4); transition: opacity 200ms, transform 350ms cubic-bezier(.3,1.5,.5,1); }
 .slot[data-on='true']::before { opacity: 0; }
 .slot[data-on='true'] svg { opacity: 1; transform: none; }
-.slot[data-current='true'] { background: color-mix(in srgb, var(--foreground) 9%, transparent); color: var(--foreground); }
+.slot[data-current='true'] { background: var(--shell-selected, var(--surface-subtle)); color: var(--foreground); }
 .slot[data-current='true'] :global(.ov-body) { fill-opacity: 1; }
+.slot[data-current='true'] :global(.ov-detail) { stroke: var(--shell-selected, var(--surface-subtle)); }
 .slot[data-land='true'] { animation: land 500ms cubic-bezier(.3,1.5,.5,1); }
 .badge { position: absolute; top: 0; right: 1px; display: grid; min-width: 14px; height: 14px; place-items: center; padding: 0 3px; border-radius: 7px; background: var(--surface-elevated); box-shadow: 0 0 0 1px var(--muted-light); color: var(--foreground); font-size: 9px; font-weight: 600; line-height: 1; animation: land 500ms cubic-bezier(.3,1.5,.5,1); }
 .avatar { display: grid; flex: none; width: 28px; height: 28px; margin: auto 0 18px; place-items: center; border-radius: 50%; background: var(--surface-subtle); font-size: 13px; font-weight: 600; }

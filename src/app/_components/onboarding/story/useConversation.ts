@@ -27,9 +27,10 @@ export function useConversation() {
   const nextId = useRef(0)
   const pending = useRef<Pending | null>(null)
 
-  const sleep = useCallback((ms: number) => {
+  /** Waits. With reduced motion, a wait that is only for `motion` is cut short; time to read never is. */
+  const sleep = useCallback((ms: number, motion = false) => {
     const id = run.current
-    return new Promise<void>((resolve, reject) => window.setTimeout(() => (id === run.current ? resolve() : reject(STOP)), reduce.current ? Math.min(ms, 60) : ms))
+    return new Promise<void>((resolve, reject) => window.setTimeout(() => (id === run.current ? resolve() : reject(STOP)), motion && reduce.current ? Math.min(ms, 60) : ms))
   }, [])
   /** Shows what was just added, without pushing the question itself off the top. */
   const follow = useCallback(() => requestAnimationFrame(() => {
@@ -51,7 +52,7 @@ export function useConversation() {
 
   const say = useCallback(async (body: ReactNode, length = typeof body === 'string' ? body.length : 60) => {
     const typing = put({ kind: 'typing' })
-    await sleep(480 + Math.min(length * 9, 640))
+    await sleep(480 + Math.min(length * 9, 640), true)
     drop(typing)
     put({ kind: 'overlay', body })
     await sleep(420)
@@ -59,7 +60,7 @@ export function useConversation() {
   const reply = useCallback((body: string) => { put({ kind: 'user', body }) }, [put])
   const clear = useCallback(async () => {
     setLeaving(true)
-    await sleep(300)
+    await sleep(300, true)
     setItems([]); setLeaving(false)
   }, [sleep])
   /** Shows a control and waits for its answer. Asking `again` waits on the one that is still on screen. */

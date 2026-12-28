@@ -212,9 +212,9 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
 
   const scenes: Record<Screen, () => Promise<Ending | void>> = {
     name: async () => {
-      setHero('hidden'); await sleep(300)
-      setHero('big'); await sleep(1200)
-      setHero('small'); await sleep(700)
+      setHero('hidden'); await sleep(300, true)
+      setHero('big'); await sleep(1200, true)
+      setHero('small'); await sleep(700, true)
       await say('Hi! I’m Overlay.')
       await say(<>I’m here to:<div className={styles.promise}><span>1</span>Take things off your plate</div><div className={styles.promise}><span>2</span>Make your work self-driving</div></>)
       await sleep(600)

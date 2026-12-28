@@ -64,7 +64,7 @@ export function TaskForm({ initial, suggestions, busy, card, onAnswer }: {
       </div>
     </div>
     <div className={styles.chips}>
-      {suggestions.map((suggestion, index) => <Button key={suggestion} variant="outline" size="sm" className="h-auto min-h-8 rounded-full py-1.5 text-left whitespace-normal" style={{ animationDelay: `${200 + index * 60}ms` }} disabled={busy} onClick={() => setTask(suggestion)}>{suggestion}</Button>)}
+      {suggestions.map((suggestion, index) => <Button key={suggestion} variant="outline" size="sm" className="h-auto min-h-8 max-w-full shrink rounded-full py-1.5 text-left whitespace-normal" style={{ animationDelay: `${200 + index * 60}ms` }} disabled={busy} onClick={() => setTask(suggestion)}>{suggestion}</Button>)}
     </div>
   </div>
 }
