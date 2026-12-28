@@ -193,6 +193,17 @@ describe('imported chats', () => {
     expect(left).toEqual([1, 2, 1, 0, 0, 0])
   })
 
+  test('a synced thread never changes a chat listed in Imported, or its storage', async () => {
+    const { as, convex } = await seed()
+    await as('alice').mutation(save, { workspaceId, chats: [chat('a')] })
+    const [{ chatId }] = (await as('alice').query(list, { workspaceId, ...page })).page
+    const copyId = await as('alice').mutation(start, { workspaceId, agentId: 'chief-alice', localThreadId: 'private_1', title: 'Trip', folderMode: 'thread' })
+    await convex.run(async ctx => { await ctx.db.patch(copyId, { continuesImportId: chatId }) })
+    const before = [await storage(convex), await count(convex, 'importedChatMessages'), await convex.run(async ctx => await ctx.db.get(chatId))]
+    expect(await as('alice').mutation(attach, { workspaceId, copyId, chat: { ...chat('a', ['x'.repeat(5_000), 'y'.repeat(5_000)]), from: 2, messageCount: 4 } })).toEqual({ messageCount: 4 })
+    expect([await storage(convex), await count(convex, 'importedChatMessages'), await convex.run(async ctx => await ctx.db.get(chatId))]).toEqual(before)
+  })
+
   test('a chat shows once all of it has arrived, and one that never finishes is discarded', async () => {
     vi.useFakeTimers()
     const { as, convex } = await seed()

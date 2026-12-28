@@ -391,6 +391,8 @@ export const attach = mutation({
       await ctx.db.patch(copy._id, { continuesImportId: chatId })
       saved = (await ctx.db.get(chatId))!
     }
+    // A chat listed in Imported is already whole and counted in the person's storage, so a thread never changes it.
+    if (saved.state !== 'thread') return { messageCount: Math.max(saved.messageCount, from + said.length) }
     if (from > saved.messageCount) throw new ConvexError('INVALID_CHAT')
     const sizeBytes = saved.sizeBytes + await writeMessages(ctx, saved, from, said)
     const messageCount = Math.max(saved.messageCount, from + said.length)
