@@ -4,8 +4,9 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- The setup tour now shows the same narrow sidebar as the app, naming each place in a tooltip beside its icon and listing Files, Extensions and Automations in the More menu. In dark mode, setup's Connect and Allow buttons now stand out from their rows.
 - Stripe promotion codes now work on Personal and Teams plans: a plan that is partly or fully discounted turns on with its full monthly credit. Before, a discounted plan was charged but never turned on.
-- Setting up a new account reads like a conversation: Overlay is on the left and your answers are on the right. Connecting apps and AI plans now uses the same rows as Settings, and each place's name stays beside its icon during the tour.
+- Setting up a new account reads like a conversation: Overlay is on the left and your answers are on the right. Connecting apps and AI plans now uses the same rows as Settings.
 - The task box on Work now matches the message box in chats and agent threads, with assignee, schedule and other settings in the row under it.
 - The desktop update card sits in the bottom-right corner instead of floating above the message box, which moves aside for it.
 - The iPhone and iPad welcome screen shows the Overlay name large, in the space between the floating agents, instead of small above the headline. From the next build.
