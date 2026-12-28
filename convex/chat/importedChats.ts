@@ -6,7 +6,7 @@ import type { Doc, Id } from '../_generated/dataModel'
 import { requireNativeWorkspace } from '../lib/nativeViewer'
 import { requireServerSecret } from '../lib/auth'
 import {
-  addToImportTotals, deleteImportedChat, ownImportedChat, personalChief, removeImportedChat, type ImportOwner,
+  addToImportTotals, deleteImportedChat, ownImportedChat, personalChief, removeImportedChat, retireImportedChat, type ImportOwner,
 } from '../lib/importedChats'
 import { ensureStorageAvailable, getStorageLimitForUser } from '../files/lib/storageQuota'
 import { workspacePlanTierFor } from '../billing/planTier'
@@ -37,6 +37,8 @@ const MAX_MESSAGES = 500
 const KNOWN_CHATS = 10_000
 const REMOVE_BATCH = 50
 const SEARCH_RESULTS = 50
+/** One query can read 16 MB, and a page of the longest messages is more than that. */
+const PAGE_BYTES = 6_000_000
 const DAY_MS = 24 * 60 * 60 * 1000
 /** When a request that never got its file is worth a reminder: about when each app has usually finished. */
 const REMIND_AFTER_MS = { chatgpt: 3 * DAY_MS, claude: DAY_MS, gemini: 3 * DAY_MS }
@@ -89,12 +91,13 @@ async function writeMessages(ctx: MutationCtx, chat: Doc<'importedChats'>, from:
 async function bySourceId(ctx: Pick<QueryCtx, 'db'>, owner: ImportOwner, chat: Pick<Piece, 'source' | 'sourceId'>) {
   const rows = await ctx.db.query('importedChats').withIndex('by_owner_source_sourceId', q =>
     q.eq('workspaceId', owner.workspaceId).eq('userId', owner.userId).eq('source', chat.source).eq('sourceId', chat.sourceId)).collect()
-  return rows.find(row => row.state !== 'thread') ?? null
+  return { ready: rows.find(row => row.state === 'ready') ?? null, saving: rows.find(row => row.state === 'saving') ?? null }
 }
 
 /**
  * Saves chosen chats, a few pieces at a time. A chat shows in Imported once its last piece arrives. Importing the same
- * chat again changes nothing, and a newer copy replaces the old one: the source and its id there decide what is the same.
+ * chat again changes nothing: the source and its id there decide what is the same. A newer copy is saved beside the old
+ * one and takes its place once it is whole, so an import that stops partway never mixes the two.
  */
 export const save = mutation({
   args: { workspaceId: v.string(), chats: v.array(piece) },
@@ -107,11 +110,25 @@ export const save = mutation({
     const unchanged: string[] = []
     let added = 0, updated = 0, bytes = 0
     for (const chat of args.chats) {
-      let saved = await bySourceId(ctx, owner, chat)
-      if (saved?.state === 'ready' && (saved.updatedAt > chat.updatedAt
-        || (saved.updatedAt === chat.updatedAt && saved.messageCount === chat.messageCount))) {
+      const { ready, saving } = await bySourceId(ctx, owner, chat)
+      if (ready && (ready.updatedAt > chat.updatedAt
+        || (ready.updatedAt === chat.updatedAt && ready.messageCount === chat.messageCount))) {
         unchanged.push(chat.sourceId)
         continue
+      }
+      const total = totals.get(chat.source) ?? { chats: 0, sizeBytes: 0 }
+      totals.set(chat.source, total)
+      const drop = async (old: Doc<'importedChats'>) => {
+        await retireImportedChat(ctx, old)
+        if (old.state === 'ready') total.chats--
+        total.sizeBytes -= old.sizeBytes
+        bytes -= old.sizeBytes
+      }
+      let saved = saving
+      // What an earlier import of another version left unfinished.
+      if (saved && (saved.updatedAt !== chat.updatedAt || saved.messageCount !== chat.messageCount)) {
+        await drop(saved)
+        saved = null
       }
       if (!saved) {
         // Pieces are sent in order, so a later one without its chat means the person removed it meanwhile.
@@ -125,28 +142,17 @@ export const save = mutation({
           await ctx.scheduler.runAfter(DAY_MS, internal.chat.importedChats.discardUnfinished, { chatId })
         }
       }
-      let change = await writeMessages(ctx, saved, chat.from, chat.messages)
-      const total = totals.get(chat.source) ?? { chats: 0, sizeBytes: 0 }
+      const change = await writeMessages(ctx, saved, chat.from, chat.messages)
       const last = chat.from + chat.messages.length === chat.messageCount
       if (last) {
-        for (const row of await ctx.db.query('importedChatMessages')
-          .withIndex('by_chatId_position', q => q.eq('chatId', saved._id).gte('position', chat.messageCount)).take(MAX_MESSAGES)) {
-          change -= sizeOf(row)
-          await ctx.db.delete(row._id)
-        }
-        if (saved.state === 'ready') updated++
-        else { added++; total.chats++ }
+        if (ready) { await drop(ready); updated++ } else added++
+        total.chats++
       }
       await ctx.db.patch(saved._id, {
-        sizeBytes: saved.sizeBytes + change,
-        ...(last ? {
-          state: 'ready' as const, title: chat.title, folder: chat.folder, createdAt: chat.createdAt, updatedAt: chat.updatedAt,
-          messageCount: chat.messageCount, importedAt: now,
-        } : {}),
+        sizeBytes: saved.sizeBytes + change, ...(last ? { state: 'ready' as const, title: chat.title, importedAt: now } : {}),
       })
       bytes += change
       total.sizeBytes += change
-      totals.set(chat.source, total)
     }
     if (bytes > 0) {
       await ensureStorageAvailable(ctx, viewer.userId, bytes).catch((error: unknown) => {
@@ -157,8 +163,8 @@ export const save = mutation({
     }
     for (const [name, change] of totals) {
       await addToImportTotals(ctx, owner, name, change)
-      if (change.chats > 0) await finishRequest(ctx, owner, name)
     }
+    if (added + updated > 0) for (const name of new Set(args.chats.map(chat => chat.source))) await finishRequest(ctx, owner, name)
     return { added, updated, unchanged }
   },
 })
@@ -273,7 +279,7 @@ export const messages = query({
     const chat = await ownImportedChat(ctx, { workspaceId: args.workspaceId, userId: viewer.userId }, args.chatId)
     if (!chat) return { page: [], isDone: true, continueCursor: '' }
     const page = await ctx.db.query('importedChatMessages')
-      .withIndex('by_chatId_position', q => q.eq('chatId', chat._id)).paginate(args.paginationOpts)
+      .withIndex('by_chatId_position', q => q.eq('chatId', chat._id)).paginate({ ...args.paginationOpts, maximumBytesRead: PAGE_BYTES })
     return {
       ...page,
       page: page.page.map(row => ({
@@ -366,7 +372,7 @@ export const chief = query({
 })
 
 /**
- * The coding chat a synced thread continues, sent from the person's computer with that thread. It is only the thread's
+ * The imported chat a synced thread continues, sent from the person's computer with that thread. It is only the thread's
  * start: it isn't listed in Imported, and goes when the thread's copy does.
  */
 export const attach = mutation({
@@ -385,8 +391,6 @@ export const attach = mutation({
       await ctx.db.patch(copy._id, { continuesImportId: chatId })
       saved = (await ctx.db.get(chatId))!
     }
-    // A chat from an export file is already here whole.
-    if (saved.state !== 'thread') return { messageCount: saved.messageCount }
     if (from > saved.messageCount) throw new ConvexError('INVALID_CHAT')
     const sizeBytes = saved.sizeBytes + await writeMessages(ctx, saved, from, said)
     const messageCount = Math.max(saved.messageCount, from + said.length)

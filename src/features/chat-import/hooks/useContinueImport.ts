@@ -2,11 +2,13 @@
 
 import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useMutation, useQuery } from 'convex/react'
+import { useConvex, useMutation, useQuery, type ConvexReactClient } from 'convex/react'
+import type { FunctionReturnType } from 'convex/server'
 import { toast } from '@overlay/ui/primitives'
-import { LOCAL_IMPORT_PREFIX } from '@overlay/desktop-bridge'
+import { LOCAL_IMPORT_PREFIX, type DesktopBridge } from '@overlay/desktop-bridge'
+import { EXPORT_FILE_SOURCES } from '@overlay/desktop-bridge/imported-chats'
 import { api } from '../../../../convex/_generated/api'
-import { useLocalThreadOwner } from '@/components/desktop/useLocalThreads'
+import { useLocalThreadOwner, type LocalThreadOwner } from '@/components/desktop/useLocalThreads'
 import { useEnsurePersonalChief } from '@/hooks/use-agent-directory'
 import { useWorkspaceHref } from '@/hooks/use-workspace-href'
 import { newPrivateThreadId } from '@/shared/agents/private-threads'
@@ -16,12 +18,36 @@ import { isComputerChatId } from '../lib/apps'
 import { useLocalChatsBridge } from './useImports'
 
 /**
+ * Keeps an export chat on this computer for the thread that will continue it, so removing the import, or importing a
+ * newer copy, never takes the thread's start. Returns what the thread continues.
+ */
+async function keepOnComputer(convex: ConvexReactClient, bridge: DesktopBridge, owner: LocalThreadOwner, chatId: string): Promise<string> {
+  const { workspaceId } = owner
+  const chat = await convex.query(api.chat.importedChats.get, { workspaceId, chatId })
+  const source = EXPORT_FILE_SOURCES.find(name => name === chat?.source)
+  if (!chat || !source) throw new Error('This chat is no longer in Imported.')
+  const id = `${source}:${chatId}`
+  let cursor: string | null = null, from = 0
+  for (;;) {
+    const page: FunctionReturnType<typeof api.chat.importedChats.messages> = await convex.query(api.chat.importedChats.messages, { workspaceId, chatId, paginationOpts: { numItems: 200, cursor } })
+    const messages = page.page.map(({ role, text, at, actions, files }) => ({ role, text, at, ...(actions ? { actions } : {}), ...(files ? { files } : {}) }))
+    await bridge.call('localChats.keep', { owner, id, source, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, from, messages })
+    from += messages.length
+    if (page.isDone) break
+    cursor = page.continueCursor
+  }
+  if (from < chat.messageCount) throw new Error('This chat changed while it was opening. Try again.')
+  return LOCAL_IMPORT_PREFIX + id
+}
+
+/**
  * Continue on an imported chat: a new thread with the person's own agent, which reads the chat first. A coding chat
  * continues on this computer, in its folder. One from an export file continues in the cloud, or on this computer on
  * Free; Free on the web has neither, so it is shown the plans.
  */
 export function useContinueImport(workspaceId: string) {
   const router = useRouter()
+  const convex = useConvex()
   const buildWorkspaceHref = useWorkspaceHref()
   const bridge = useLocalChatsBridge()
   const owner = useLocalThreadOwner(workspaceId)
@@ -57,8 +83,9 @@ export function useContinueImport(workspaceId: string) {
         if (!chosen) return
         folder = chosen.path
       }
+      const continues = onComputer ? LOCAL_IMPORT_PREFIX + chatId : await keepOnComputer(convex, bridge, owner, chatId)
       const threadId = newPrivateThreadId()
-      await bridge.call('localThreads.create', { owner, threadId, agentId: chief, folder, continues: onComputer ? LOCAL_IMPORT_PREFIX + chatId : chatId })
+      await bridge.call('localThreads.create', { owner, threadId, agentId: chief, folder, continues })
       open(chief, threadId)
     } catch (error) {
       const message = error instanceof Error && !/ConvexError|Server Error|\[CONVEX/.test(error.message) ? error.message : null
@@ -66,7 +93,7 @@ export function useContinueImport(workspaceId: string) {
     } finally {
       setStarting(false)
     }
-  }, [bridge, chief, cloudAllowed, continueInCloud, open, owner, workspaceId])
+  }, [bridge, chief, cloudAllowed, continueInCloud, convex, open, owner, workspaceId])
 
   return { start, starting, ready: Boolean(chief) && cloudAllowed !== undefined, needsPlan, closePlan: () => setNeedsPlan(false) }
 }

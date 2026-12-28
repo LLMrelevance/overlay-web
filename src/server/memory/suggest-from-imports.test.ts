@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { FatalError } from 'workflow'
+import { ActConversationServiceError } from '@/server/conversations/ActEntitlementService'
 import { suggestMemoriesFromImports } from './suggest-from-imports'
 
 const person = { userId: 'ada', workspaceId: 'ws' }
@@ -24,6 +25,14 @@ test('someone whose role may not use memory has none read and no model called', 
   assert.deepEqual(await refused.run(), { ok: false, reason: 'model' })
   assert.deepEqual(refused.asked, [{ usesMemory: true }])
   assert.deepEqual(refused.calls, [])
+})
+
+test('a plan or privacy setting that refuses the model says so, and a real failure stays one', async () => {
+  const message = 'Your settings only allow zero data retention models.'
+  const refused = setup(async () => { throw new ActConversationServiceError({ error: 'zdr_model_required', message }, 400) })
+  assert.deepEqual(await refused.run(), { ok: false, reason: 'refused', status: 400, message })
+  assert.deepEqual(refused.calls, [])
+  await assert.rejects(setup(async () => { throw new Error('down') }).run(), /down/)
 })
 
 test('without budget left nothing is read either', async () => {

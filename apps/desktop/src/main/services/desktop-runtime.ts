@@ -386,6 +386,7 @@ const handlers: { [M in Method]: (input: Input<M>) => Promise<Results[M]> | Resu
   'localChats.import': async (input) => { await authenticated(); return localChatsService.import(input) },
   'localChats.list': async (input) => { await authenticated(); return localChatsService.list(input) },
   'localChats.get': async (input) => { await authenticated(); return localChatsService.get(input) },
+  'localChats.keep': async (input) => { await authenticated(); return localChatsService.keep(input) },
   'localChats.search': async (input) => { await authenticated(); return localChatsService.search(input) },
   'localChats.remove': async (input) => {
     await authenticated()

@@ -21,6 +21,8 @@ export type Place =
 
 /** Enough for any thread a person moves by hand; it also ends a loop that bad data could make. */
 const MAX_PLACES = 12
+/** More of an imported chat than an agent is given, and little enough to read at once: its messages can be very long. */
+const IMPORT_CHARACTERS = 200_000
 
 /** The place this one continues, if it is the same person's. */
 async function placeBefore(ctx: Pick<QueryCtx, 'db'>, place: Place, userId: string): Promise<Place | null> {
@@ -95,9 +97,15 @@ export async function placeBodies(ctx: Pick<QueryCtx, 'db'>, place: Place, limit
     return rows.reverse().map(row => row.body)
   }
   if (place.kind === 'import') {
-    const rows = await ctx.db.query('importedChatMessages')
-      .withIndex('by_chatId_position', q => q.eq('chatId', place.chat._id)).order('desc').take(limit)
-    return rows.reverse().map(row => JSON.stringify({ id: row._id, role: row.role, parts: [{ type: 'text', text: importedMessageWords(row) }] }))
+    const bodies: string[] = []
+    let characters = 0
+    for await (const row of ctx.db.query('importedChatMessages').withIndex('by_chatId_position', q => q.eq('chatId', place.chat._id)).order('desc')) {
+      const text = importedMessageWords(row)
+      bodies.unshift(JSON.stringify({ id: row._id, role: row.role, parts: [{ type: 'text', text }] }))
+      characters += text.length
+      if (bodies.length >= limit || characters >= IMPORT_CHARACTERS) break
+    }
+    return bodies
   }
   const rows = await ctx.db.query('conversationMessages')
     .withIndex('by_conversationId', q => q.eq('conversationId', place.conversation._id)).order('desc').take(limit)

@@ -2,6 +2,7 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 import { FatalError } from 'workflow'
+import { ActConversationServiceError } from '@/server/conversations/ActEntitlementService'
 import { authorizeBackground, chargeBackground, generateBackground } from '@/server/ai/background-text'
 import { getOverlayServerContext } from '@/server/bootstrap'
 import { readThreadModelLimits } from '@/server/chat/thread-memory/budget'
@@ -36,19 +37,24 @@ export async function suggestMemoriesFromImports({ userId, workspaceId, billingP
   userId: string
   workspaceId: string
   billingProgrammaticSubjectId?: string
-}, deps = DEPENDENCIES): Promise<{ ok: true; suggestions: string[] } | { ok: false; reason: 'budget' | 'model' }> {
+}, deps = DEPENDENCIES): Promise<{ ok: true; suggestions: string[] } | { ok: false; reason: 'budget' | 'model' } | { ok: false; reason: 'refused'; status: number; message: string }> {
   const words = await deps.words({ workspaceId, userId, maxCharacters: MAX_CHARACTERS })
   if (!words?.chats.length) return { ok: true, suggestions: [] }
   if (!words.modelId) throw new Error('The person’s agent has no model')
 
   const operationId = `memory.suggestions:${randomUUID()}`
   const request = { scope: { actorUserId: userId, workspaceId }, modelId: words.modelId, billingProgrammaticSubjectId }
-  // Refused when their role doesn't allow memory or their agent's model, as on Free without their own AI account.
+  // Refused when their role or plan doesn't allow memory or their agent's model, as on Free without their own AI
+  // account, or when they only allow models that keep no data.
   const authorized = await deps.authorize(request, operationId, { usesMemory: true }).catch((error: unknown) => {
-    if (FatalError.is(error)) return 'refused' as const
+    if (FatalError.is(error)) return { ok: false as const, reason: 'model' as const }
+    // Its message already says what to do, such as choosing a plan or another model.
+    if (error instanceof ActConversationServiceError && error.statusCode < 500 && typeof error.payload.message === 'string') {
+      return { ok: false as const, reason: 'refused' as const, status: error.statusCode, message: error.payload.message }
+    }
     throw error
   })
-  if (authorized === 'refused') return { ok: false, reason: 'model' }
+  if (authorized && 'ok' in authorized) return authorized
   if (!authorized) return { ok: false, reason: 'budget' }
   const [limits, saved] = await Promise.all([
     deps.limits(words.modelId, userId),

@@ -8,6 +8,8 @@ import { applyStorageUsageDelta } from '../files/lib/storageQuota'
 export type ImportOwner = { workspaceId: string; userId: string }
 
 const DELETE_BATCH = 200
+/** The longest messages would pass what one mutation can read well before that many. */
+const DELETE_BATCH_CHARACTERS = 2_000_000
 
 /** The chat, if it is this person's. Takes any id, such as one from the address bar. */
 export async function ownImportedChat(ctx: Pick<QueryCtx, 'db'>, owner: ImportOwner, id: string): Promise<Doc<'importedChats'> | null> {
@@ -46,10 +48,15 @@ async function startsAThread(ctx: Pick<QueryCtx, 'db'>, chat: Doc<'importedChats
 
 /** Deletes the chat's messages a batch at a time, then the chat. */
 export async function deleteImportedChat(ctx: MutationCtx, chatId: Id<'importedChats'>) {
-  const rows = await ctx.db.query('importedChatMessages')
-    .withIndex('by_chatId_position', q => q.eq('chatId', chatId)).take(DELETE_BATCH)
-  for (const row of rows) await ctx.db.delete(row._id)
-  if (rows.length === DELETE_BATCH) {
+  const batch: Id<'importedChatMessages'>[] = []
+  let characters = 0
+  for await (const row of ctx.db.query('importedChatMessages').withIndex('by_chatId_position', q => q.eq('chatId', chatId))) {
+    batch.push(row._id)
+    characters += row.text.length
+    if (batch.length >= DELETE_BATCH || characters >= DELETE_BATCH_CHARACTERS) break
+  }
+  for (const id of batch) await ctx.db.delete(id)
+  if (batch.length) {
     await ctx.scheduler.runAfter(0, internal.chat.importedChats.finishDeleting, { chatId })
     return
   }
@@ -63,6 +70,11 @@ export async function deleteImportedChat(ctx: MutationCtx, chatId: Id<'importedC
 export async function removeImportedChat(ctx: MutationCtx, chat: Doc<'importedChats'>) {
   if (chat.state === 'thread') return
   await addToImportTotals(ctx, chat, chat.source, { chats: chat.state === 'ready' ? -1 : 0, sizeBytes: -chat.sizeBytes })
+  await retireImportedChat(ctx, chat)
+}
+
+/** The same, for a caller that keeps the totals itself. */
+export async function retireImportedChat(ctx: MutationCtx, chat: Doc<'importedChats'>) {
   await ctx.db.patch(chat._id, { state: 'thread' })
   await releaseImportedChat(ctx, chat._id)
 }
@@ -71,6 +83,18 @@ export async function removeImportedChat(ctx: MutationCtx, chat: Doc<'importedCh
 export async function releaseImportedChat(ctx: MutationCtx, chatId: Id<'importedChats'>) {
   const chat = await ctx.db.get(chatId)
   if (!chat || chat.state !== 'thread' || await startsAThread(ctx, chat)) return
-  await ctx.db.patch(chat._id, { userId: `deleted:${chat.userId}` })
-  await deleteImportedChat(ctx, chat._id)
+  await discardImportedChat(ctx, chat)
+}
+
+/** Nobody can see the chat from now on. Its text is deleted right after, on its own, so many can go at once. */
+async function discardImportedChat(ctx: MutationCtx, chat: Doc<'importedChats'>) {
+  await ctx.db.patch(chat._id, { userId: `deleted:${chat.userId}`, state: 'thread' })
+  await ctx.scheduler.runAfter(0, internal.chat.importedChats.finishDeleting, { chatId: chat._id })
+}
+
+/** For a deleted account: discards the next chats, also those a thread kept. Returns how many. */
+export async function discardImportsOf(ctx: MutationCtx, userId: string, limit: number): Promise<number> {
+  const chats = await ctx.db.query('importedChats').withIndex('by_userId', q => q.eq('userId', userId)).take(limit)
+  for (const chat of chats) await discardImportedChat(ctx, chat)
+  return chats.length
 }

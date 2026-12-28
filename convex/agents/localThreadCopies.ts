@@ -11,7 +11,7 @@ import { FREE_PLAN_SYNCED_THREAD_LIMIT } from '../../src/shared/billing/billing-
 import { FREE_SYNC_LIMIT } from '../../src/shared/billing/free-plan-limit-errors'
 import { CLOUD_THREADS_NEED_PLAN } from '../../src/shared/agents/thread-work'
 import { chainBodies, earlierPlaces } from './threadChain'
-import { ownImportedChat, releaseImportedChat } from '../lib/importedChats'
+import { releaseImportedChat } from '../lib/importedChats'
 import { IMPORTED_CHAT_SOURCE_NAMES } from '@overlay/desktop-bridge/imported-chats'
 import {
   LOCAL_THREAD_COPY_MAX_BODY_CHARACTERS,
@@ -108,14 +108,9 @@ export const start = mutation({
     folderName: v.optional(v.string()),
     /** The cloud thread this one continues, after the person moved it here. */
     continuesConversationId: v.optional(v.id('conversations')),
-    /** The chat from an export file this one continues. Coding chats are sent with `importedChats.attach`. */
-    continuesImportId: v.optional(v.id('importedChats')),
   },
   handler: async (ctx, args) => {
     const viewer = await requireNativeWorkspace(ctx, args.workspaceId)
-    if (args.continuesImportId && !await ownImportedChat(ctx, { ...args, userId: viewer.userId }, args.continuesImportId)) {
-      throw new ConvexError('THREAD_NOT_FOUND')
-    }
     if (args.continuesConversationId) {
       const continued = await ctx.db.get(args.continuesConversationId)
       if (!continued || continued.workspaceId !== args.workspaceId || continued.userId !== viewer.userId
@@ -131,7 +126,6 @@ export const start = mutation({
       await ctx.db.patch(existing._id, {
         title, folderMode: args.folderMode, folderName: args.folderName?.slice(0, 255), updatedAt: now,
         ...(args.continuesConversationId ? { continuesConversationId: args.continuesConversationId } : {}),
-        ...(args.continuesImportId ? { continuesImportId: args.continuesImportId } : {}),
       })
       return existing._id
     }
@@ -155,7 +149,6 @@ export const start = mutation({
       ...(args.environmentId ? { environmentId: args.environmentId } : {}),
       folderMode: args.folderMode, ...(args.folderName ? { folderName: args.folderName.slice(0, 255) } : {}),
       ...(args.continuesConversationId ? { continuesConversationId: args.continuesConversationId } : {}),
-      ...(args.continuesImportId ? { continuesImportId: args.continuesImportId } : {}),
       messageCount: 0, createdAt: now, updatedAt: now,
     })
   },
@@ -213,6 +206,16 @@ async function deleteCopy(ctx: MutationCtx, copyId: Id<'localThreadCopies'>) {
   }
   const copy = await ctx.db.get(copyId)
   if (copy) await ctx.db.delete(copyId)
+}
+
+/** For a deleted account: discards the next copies. Returns how many. */
+export async function discardCopiesOf(ctx: MutationCtx, userId: string, limit: number): Promise<number> {
+  const copies = await ctx.db.query('localThreadCopies').withIndex('by_userId_localThreadId', q => q.eq('userId', userId)).take(limit)
+  for (const copy of copies) {
+    await ctx.db.patch(copy._id, { userId: `deleted:${userId}` })
+    await ctx.scheduler.runAfter(0, internal.agents.localThreadCopies.finishDeleting, { copyId: copy._id })
+  }
+  return copies.length
 }
 
 /**

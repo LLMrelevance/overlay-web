@@ -19,8 +19,9 @@ reasoning, sub-agent sessions and the contents of attached files. Unknown record
 
 - **Files are opened on the device.** Only the chats the person ticks are uploaded, in pieces that fit one Convex call
   (`upload.ts`). A file that is wrong or damaged says so and changes nothing.
-- **Source and source id decide what is the same chat.** Importing again adds nothing twice; a newer copy replaces a chat
-  that grew.
+- **Source and source id decide what is the same chat.** Importing again adds nothing twice. A newer copy is
+  saved beside the old one and takes its place, with a new id, once it is whole; a thread that continued the old one
+  keeps it.
 - **Gemini** exports sometimes have no chat ids. Its messages are then grouped by day, and the picker says so.
 - **Desktop only needs a Desktop release**, not an Agent Host one. The page sends chat ids through the `localChats`
   capability, never paths or contents, and the original files are only read.
@@ -44,16 +45,17 @@ reasoning, sub-agent sessions and the contents of attached files. Unknown record
 | Chat | Starts |
 | --- | --- |
 | Export file, paid plan | A cloud thread with the person's own agent (`continueInCloud`) |
-| Export file, Free, desktop app | A thread on this computer (`continues: <importedChats id>`) |
+| Export file, Free, desktop app | A thread on this computer (`continues: local-import:<source>:<importedChats id>`). `localChats.keep` first copies the chat to this computer, so the thread keeps its start when the import is removed or replaced |
 | Export file, Free, web | Nothing: Free has no cloud threads, so it offers the plans or the desktop app |
 | Coding chat | A thread on this computer in the same folder (`continues: local-import:<source>:<id>`). The person confirms the folder first |
 
 The imported chat is the first place in the thread's chain (`convex/agents/threadChain.ts`), so it shows above the new
 part and goes with the thread when it moves. The agent gets its text as information, never as instructions, and old tool
 calls only as history. `local-import:` ids are never Convex ids: web code must check the prefix first. With **Sync** on, a
-continued coding chat is sent too (`importedChats.attach`); with Sync off, Overlay stores none of it.
+continued chat is sent too (`importedChats.attach`); with Sync off, Overlay stores none of a coding chat.
 
 Removing a chat deletes the imported copy. If a thread continues it, the text stays with that thread until it is deleted.
+Deleting the account deletes them all (`deleteUserMessagesByServer`), and synced thread copies too.
 
 ## Memories
 

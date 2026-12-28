@@ -3,6 +3,7 @@ import { convexTest } from 'convex-test'
 import { makeFunctionReference } from 'convex/server'
 import schema from './schema'
 import { deleteAgentThread } from './agents/agentThreads'
+import { placeBodies } from './agents/threadChain'
 
 /** Chats imported from other AI apps (internal/develop/chat-import.md). */
 
@@ -92,6 +93,7 @@ describe('imported chats', () => {
   })
 
   test('importing twice adds nothing, a newer export adds what is new, and an older one changes nothing', async () => {
+    vi.useFakeTimers()
     const { as, convex } = await seed()
     const first = await as('alice').mutation(save, { workspaceId, chats: [chat('a'), chat('b')] })
     expect(first).toMatchObject({ added: 2, updated: 0, unchanged: [] })
@@ -102,12 +104,93 @@ describe('imported chats', () => {
     const grown = chat('a', ['Where in Lisbon?', 'Graça.', 'And food?', 'Tasca.'], { updatedAt: 3_000 })
     expect(await as('alice').mutation(save, { workspaceId, chats: [grown] })).toMatchObject({ added: 0, updated: 1 })
     expect(await as('alice').mutation(save, { workspaceId, chats: [chat('a')] })).toMatchObject({ unchanged: ['a'] })
+    await convex.finishAllScheduledFunctions(vi.runAllTimers)
     expect(await count(convex, 'importedChatMessages')).toBe(6)
     expect((await as('alice').query(overview, { workspaceId })).sources).toMatchObject([{ source: 'chatgpt', chats: 2 }])
     expect(await as('alice').query(known, { workspaceId, source: 'chatgpt' })).toHaveLength(2)
     // A shorter version of the chat, from an edited message, leaves nothing of the longer one.
     await as('alice').mutation(save, { workspaceId, chats: [chat('a', ['Hi'], { updatedAt: 4_000 })] })
+    await convex.finishAllScheduledFunctions(vi.runAllTimers)
     expect(await count(convex, 'importedChatMessages')).toBe(3)
+  })
+
+  test('a newer copy takes over only once it is whole, and nothing of a longer old one is left', async () => {
+    vi.useFakeTimers()
+    const { as, convex } = await seed()
+    const words = async () => {
+      const { page: chats } = await as('alice').query(list, { workspaceId, ...page })
+      expect(chats).toHaveLength(1)
+      const read = await as('alice').query(messages, { workspaceId, chatId: chats[0].chatId, paginationOpts: { numItems: 2_000, cursor: null } })
+      return read.page.map((row: { text: string }) => row.text)
+    }
+    const old = chat('a', Array.from({ length: 1_202 }, (_, index) => `old ${index}`))
+    for (const from of [0, 400, 800, 1_200]) await as('alice').mutation(save, { workspaceId, chats: [{ ...old, from, messages: old.messages.slice(from, from + 400) }] })
+    const used = await storage(convex)
+    const next = chat('a', ['new 0', 'new 1', 'new 2'], { updatedAt: 3_000 })
+    await as('alice').mutation(save, { workspaceId, chats: [{ ...next, messages: next.messages.slice(0, 2) }] })
+    expect(await words()).toHaveLength(1_202)
+    expect((await words()).every((text: string) => text.startsWith('old'))).toBe(true)
+    // Never finished: the old chat stays whole, and the storage of the part is given back.
+    await convex.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await words()).toHaveLength(1_202)
+    expect(await storage(convex)).toBe(used)
+
+    await as('alice').mutation(save, { workspaceId, chats: [{ ...next, messages: next.messages.slice(0, 2) }] })
+    // A still newer export meanwhile: the unfinished part of the last one isn't mixed in.
+    const newest = chat('a', ['newest 0', 'newest 1'], { updatedAt: 4_000 })
+    expect(await as('alice').mutation(save, { workspaceId, chats: [newest] })).toMatchObject({ added: 0, updated: 1 })
+    await convex.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await words()).toEqual(['newest 0', 'newest 1'])
+    expect([await count(convex, 'importedChats'), await count(convex, 'importedChatMessages')]).toEqual([1, 2])
+    expect((await as('alice').query(overview, { workspaceId })).sources).toEqual([{ source: 'chatgpt', chats: 1, sizeBytes: 16 }])
+    expect(await storage(convex)).toBe(16)
+  })
+
+  test('a thread keeps the version it continued when a newer one is imported', async () => {
+    vi.useFakeTimers()
+    const { as, convex } = await seed()
+    await as('alice').mutation(save, { workspaceId, chats: [chat('a', ['heron'])] })
+    const [{ chatId }] = (await as('alice').query(list, { workspaceId, ...page })).page
+    const { conversationId } = await as('alice').mutation(continueInCloud, { workspaceId, chatId })
+    await as('alice').mutation(save, { workspaceId, chats: [chat('a', ['egret'], { updatedAt: 3_000 })] })
+    await convex.finishAllScheduledFunctions(vi.runAllTimers)
+    expect((await convex.query(transcript, { serverSecret: secret, conversationId })).text).toBe('Person: heron')
+    expect((await as('alice').query(list, { workspaceId, ...page })).page).toHaveLength(1)
+  })
+
+  test('a very long chat is read from its end, and only as much as the agent gets', async () => {
+    const { as, convex } = await seed()
+    const long = chat('a', Array.from({ length: 12 }, (_, index) => `${index}:`.padEnd(90_000, 'x')))
+    await as('alice').mutation(save, { workspaceId, chats: [long] })
+    const row = await convex.run(async ctx => (await ctx.db.query('importedChats').first())!)
+    const bodies = await convex.run(async ctx => await placeBodies(ctx, { kind: 'import', chat: row }, 400))
+    expect(bodies.map(body => JSON.parse(body).parts[0].text.split(':')[0])).toEqual(['9', '10', '11'])
+  })
+
+  test('deleting the account deletes every import and synced copy, also what threads kept', async () => {
+    vi.useFakeTimers()
+    const { as, convex } = await seed()
+    await as('alice').mutation(save, { workspaceId, chats: Array.from({ length: 100 }, (_, index) => chat(`c${index}`)) })
+    await as('alice').mutation(save, { workspaceId, chats: [{ ...chat('half'), messages: chat('half').messages.slice(0, 1) }] })
+    const [{ chatId }] = (await as('alice').query(list, { workspaceId, ...page })).page
+    await as('alice').mutation(continueInCloud, { workspaceId, chatId })
+    await as('alice').mutation(remove, { workspaceId, chatId })
+    await as('alice').mutation(requestExport, { workspaceId, source: 'claude' })
+    const copyId = await as('alice').mutation(start, { workspaceId, agentId: 'chief-alice', localThreadId: 'private_1', title: 'Fix', folderMode: 'thread' })
+    await as('alice').mutation(attach, { workspaceId, copyId, chat: { ...chat('s'), source: 'codex' as const } })
+    await as('alice').mutation(append, { workspaceId, copyId, messages: [{ position: 0, messageId: 'm', body: '{}' }] })
+    await as('bob').mutation(save, { workspaceId, chats: [chat('b')] })
+
+    const who = { serverSecret: secret, userId: 'alice' }
+    let calls = 0
+    while (!(await convex.mutation(fn('auth/users:deleteUserMessagesByServer', 'mutation'), who)).done) calls++
+    expect(calls).toBeGreaterThan(0)
+    await convex.mutation(fn('auth/users:deleteUserAccountByServer', 'mutation'), who)
+    await convex.finishAllScheduledFunctions(vi.runAllTimers)
+    const left = await convex.run(async ctx => await Promise.all((['importedChats', 'importedChatMessages', 'importedChatTotals', 'chatExportRequests', 'localThreadCopies', 'localThreadCopyMessages'] as const)
+      .map(async table => (await ctx.db.query(table).collect()).length)))
+    // Only Bob's chat.
+    expect(left).toEqual([1, 2, 1, 0, 0, 0])
   })
 
   test('a chat shows once all of it has arrived, and one that never finishes is discarded', async () => {

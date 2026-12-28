@@ -3191,7 +3191,8 @@ export default defineSchema({
     createdAt: v.number(), updatedAt: v.number(), importedAt: v.number(),
     messageCount: v.number(), sizeBytes: v.number(),
     state: v.union(v.literal('saving'), v.literal('ready'), v.literal('thread')),
-  }).index('by_owner_state_updatedAt', ['workspaceId', 'userId', 'state', 'updatedAt'])
+  }).index('by_userId', ['userId'])
+    .index('by_owner_state_updatedAt', ['workspaceId', 'userId', 'state', 'updatedAt'])
     .index('by_owner_state_source_updatedAt', ['workspaceId', 'userId', 'state', 'source', 'updatedAt'])
     .index('by_owner_source_sourceId', ['workspaceId', 'userId', 'source', 'sourceId'])
     .searchIndex('search_title', { searchField: 'title', filterFields: ['userId', 'workspaceId', 'state', 'source'] }),
@@ -3206,7 +3207,8 @@ export default defineSchema({
   /** How many chats a person imported from each app and the storage they use, so neither is counted row by row. */
   importedChatTotals: defineTable({
     workspaceId: v.string(), userId: v.string(), source: v.string(), chats: v.number(), sizeBytes: v.number(),
-  }).index('by_owner_source', ['workspaceId', 'userId', 'source']),
+  }).index('by_owner_source', ['workspaceId', 'userId', 'source'])
+    .index('by_userId', ['userId']),
 
   /** The person asked another app for their chats. That takes hours or days, so one email reminds them. */
   chatExportRequests: defineTable({

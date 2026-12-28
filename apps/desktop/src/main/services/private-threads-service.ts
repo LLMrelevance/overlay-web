@@ -342,10 +342,11 @@ class PrivateThreadsService {
     let title = 'New thread'
     if (input.continues) {
       if (!this.supportsMoves()) throw new Error('Update Overlay to move a thread to this computer. Nothing was changed.')
-      const imported = input.continues.startsWith(LOCAL_IMPORT_PREFIX)
-        ? await localChatsService.earlier(input.owner, input.continues.slice(LOCAL_IMPORT_PREFIX.length)) : null
+      const chatId = input.continues.startsWith(LOCAL_IMPORT_PREFIX) ? input.continues.slice(LOCAL_IMPORT_PREFIX.length) : null
+      const exported = chatId ? /^(?:chatgpt|claude|gemini):(.+)$/.exec(chatId)?.[1] : undefined
+      const imported = chatId && !exported ? await localChatsService.earlier(input.owner, chatId) : null
       // Read with this app's own session, so the words come from Overlay and the person's own thread, never the page.
-      const earlier = imported ?? await requestEarlierThread({ workspaceId: input.owner.workspaceId, conversationId: input.continues }, accessServer)
+      const earlier = imported ?? await requestEarlierThread({ workspaceId: input.owner.workspaceId, conversationId: exported ?? input.continues }, accessServer)
       // A chat imported on this computer has no agent yet.
       if (!imported && 'agentId' in earlier && earlier.agentId !== input.agentId) throw new Error('This thread belongs to another agent. Nothing was changed.')
       continues = { conversationId: input.continues, earlier: earlier.text }

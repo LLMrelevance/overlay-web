@@ -16,6 +16,7 @@ export async function POST(_request: NextRequest, context: AppApiRouteContext) {
     if (result.reason === 'model') {
       return NextResponse.json({ error: 'This needs a plan, or your own AI account in Settings → Providers.', code: 'MODEL_NOT_INCLUDED' }, { status: 403 })
     }
+    if (result.reason === 'refused') return NextResponse.json({ error: result.message, code: 'REFUSED' }, { status: result.status })
     return NextResponse.json({ error: 'There isn’t enough AI budget left for this.', code: 'AI_BUDGET_LOW' }, { status: 402 })
   } catch (error) {
     logger.error('[memory-suggestions] failed', { error: summarizeErrorForLog(error) })

@@ -2,15 +2,16 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { LocalChatMessage, LocalChatSource } from '@overlay/desktop-bridge'
+import type { LocalChatMessage } from '@overlay/desktop-bridge'
+import type { ImportedChatSource } from '@overlay/desktop-bridge/imported-chats'
 
 /**
  * Coding chats imported on this computer: one file for each chat and a list of them, for each person and workspace, in
- * the app's data folder. Nothing here is uploaded.
+ * the app's data folder. Nothing here is uploaded. A chat from an export file is here only as the start of a thread.
  */
 export type SavedChat = {
   id: string
-  source: LocalChatSource
+  source: ImportedChatSource
   title: string
   /** The full path. The page is only shown a short one. */
   cwd: string | null
@@ -62,6 +63,14 @@ export class LocalChatsStore {
   save(owner: Owner, chat: SavedChat, messages: LocalChatMessage[]): void {
     this.write(owner, this.chatPath(owner, chat.id), messages)
     this.writeAll(owner, [chat, ...this.all(owner).filter(saved => saved.id !== chat.id)])
+  }
+
+  /** Adds the next part of a chat kept only for a thread. The first part starts it again. */
+  async keep(owner: Owner, chat: Omit<SavedChat, 'cwd' | 'messageCount' | 'listed'>, from: number, messages: LocalChatMessage[]): Promise<void> {
+    const before = from === 0 ? [] : await this.messages(owner, chat.id)
+    if (before.length !== from) throw new Error('Part of this chat is missing. Try again.')
+    const all = [...before, ...messages]
+    this.save(owner, { ...chat, cwd: null, messageCount: all.length, listed: false }, all)
   }
 
   async messages(owner: Owner, id: string): Promise<LocalChatMessage[]> {

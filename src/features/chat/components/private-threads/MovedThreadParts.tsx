@@ -184,8 +184,8 @@ export function EarlierParts({ workspaceId, last, agent }: {
 }
 
 /**
- * What a thread on this computer continues, above its first message here: a coding chat imported on this computer, a
- * chat imported from an export file, or a cloud thread that moved here, with `moved` as the line for that move.
+ * What a thread on this computer continues, above its first message here: an imported chat, which this computer keeps for
+ * it, or a cloud thread that moved here, with `moved` as the line for that move.
  */
 export function EarlierForLocalThread({ workspaceId, continues, agent, moved }: {
   workspaceId: string
@@ -194,7 +194,6 @@ export function EarlierForLocalThread({ workspaceId, continues, agent, moved }: 
   moved: string
 }) {
   const localChat = continues.startsWith(LOCAL_IMPORT_PREFIX) ? continues.slice(LOCAL_IMPORT_PREFIX.length) : null
-  const imported = useQuery(api.chat.importedChats.get, localChat ? 'skip' : { workspaceId, chatId: continues })
   if (localChat) {
     const source = IMPORTED_CHAT_SOURCES.find((name) => localChat.startsWith(`${name}:`))
     return (
@@ -204,8 +203,6 @@ export function EarlierForLocalThread({ workspaceId, continues, agent, moved }: 
       </>
     )
   }
-  if (imported === undefined) return null
-  if (imported) return <EarlierParts workspaceId={workspaceId} last={{ kind: 'import', id: continues }} agent={agent} />
   return (
     <>
       <EarlierParts workspaceId={workspaceId} last={{ kind: 'cloud', id: continues }} agent={agent} />

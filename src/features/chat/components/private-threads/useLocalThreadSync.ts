@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useConvex, useConvexAuth, useMutation, useQuery, type ConvexReactClient } from 'convex/react'
+import { useConvex, useConvexAuth, useMutation, useQuery } from 'convex/react'
 import type { UIMessage } from 'ai'
 import { toast } from '@overlay/ui/primitives'
 import { LOCAL_IMPORT_PREFIX, type DesktopBridge } from '@overlay/desktop-bridge'
@@ -62,15 +62,12 @@ async function readFrom(
   return { messages, restarted: true }
 }
 
-/** What the thread continues, as Sync records it. A coding chat on this computer is sent with the messages instead. */
-async function continuedPlace(convex: ConvexReactClient, workspaceId: string, continues: string | null | undefined) {
-  if (!continues || continues.startsWith(LOCAL_IMPORT_PREFIX)) return {}
-  return await convex.query(api.chat.importedChats.get, { workspaceId, chatId: continues })
-    ? { continuesImportId: continues as Id<'importedChats'> }
-    : { continuesConversationId: continues as Id<'conversations'> }
+/** What the thread continues, as Sync records it. An imported chat is sent with the messages instead. */
+function continuedPlace(continues: string | null | undefined) {
+  return !continues || continues.startsWith(LOCAL_IMPORT_PREFIX) ? {} : { continuesConversationId: continues as Id<'conversations'> }
 }
 
-/** The coding chat on this computer a thread continues, whole. Null when it was removed here. */
+/** The imported chat on this computer a thread continues, whole. Null when it was removed here. */
 async function readLocalImport(bridge: DesktopBridge, owner: LocalThreadOwner, id: string) {
   const messages: ImportedMessage[] = []
   for (let from: number | null = 0; from !== null;) {
@@ -113,9 +110,9 @@ export function useLocalThreadSync(args: {
 
   const convex = useConvex()
 
-  // Copies whose coding chat is already sent: it never changes once a thread continues it.
+  // Copies whose imported chat is already sent: it never changes once a thread continues it.
   const importSent = useRef(new Set<string>())
-  /** Sends the coding chat this thread continues, so other devices and the cloud have the whole thread. */
+  /** Sends the imported chat this thread continues, so other devices and the cloud have the whole thread. */
   const sendLocalImport = useCallback(async (current: NonNullable<typeof copy>, continues: string) => {
     if (importSent.current.has(current.copyId)) return
     const chat = await readLocalImport(bridge, owner, continues.slice(LOCAL_IMPORT_PREFIX.length))
@@ -200,7 +197,7 @@ export function useLocalThreadSync(args: {
         ...(environmentId ? { environmentId } : {}),
         folderMode: withFolder ? 'folder' : 'thread',
         ...(thread.folder ? { folderName: folderName(thread.folder) } : {}),
-        ...await continuedPlace(convex, workspaceId, thread.continues),
+        ...continuedPlace(thread.continues),
       })
       toast('Syncing. You can read this thread on any device.')
     } catch (error) {
@@ -208,7 +205,7 @@ export function useLocalThreadSync(args: {
     } finally {
       setChanging(false)
     }
-  }, [convex, environmentId, start, thread.agentId, thread.continues, thread.folder, thread.id, thread.title, workspaceId])
+  }, [environmentId, start, thread.agentId, thread.continues, thread.folder, thread.id, thread.title, workspaceId])
 
   const turnOff = useCallback(async () => {
     if (!copy) return
@@ -239,7 +236,7 @@ export function useLocalThreadSync(args: {
           ...(environmentId ? { environmentId } : {}),
           folderMode: withFolder ? 'folder' : 'thread',
           ...(thread.folder ? { folderName: folderName(thread.folder) } : {}),
-          ...await continuedPlace(convex, workspaceId, thread.continues),
+          ...continuedPlace(thread.continues),
         })
       }
       const current = await convex.query(api.agents.localThreadCopies.forThread, { workspaceId, localThreadId: thread.id })
