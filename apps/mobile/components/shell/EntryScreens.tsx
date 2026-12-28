@@ -85,6 +85,9 @@ export function SignInScreen({ theme, busy, error, onSignIn }: {
 }) {
   const { width } = useWindowDimensions()
   const [teamHeight, setTeamHeight] = useState(0)
+  // A small iPhone, or an error under the words, leaves less room: the agents shrink so they never touch the name.
+  const fit = Math.min(1, teamHeight / 400)
+  const team = TEAM.map((spot) => ({ ...spot, size: spot.size * fit }))
   const mark = (icon: React.ReactNode, label: string, provider: 'AppleOAuth' | 'GoogleOAuth' | 'authkit', variant: 'primary' | 'secondary' | 'plain') => (
     <PillButton label={label} icon={icon} variant={variant} disabled={busy} onPress={() => onSignIn(provider)} />
   )
@@ -93,14 +96,14 @@ export function SignInScreen({ theme, busy, error, onSignIn }: {
       <View style={{ flex: 1 }} onLayout={(event) => setTeamHeight(event.nativeEvent.layout.height)}>
         {teamHeight > 0 ? (
           <>
-            <CreatureField spots={TEAM} height={teamHeight} />
+            <CreatureField spots={team} height={teamHeight} />
             <View
               accessible
               accessibilityRole="image"
               accessibilityLabel="Overlay"
               style={{ position: 'absolute', left: 0, right: 0, top: teamHeight * 0.35, bottom: teamHeight * 0.25, alignItems: 'center', justifyContent: 'center' }}
             >
-              <BrandWordmark color={theme.foreground} size={Math.min(width * 0.76, 440) / WORDMARK_ASPECT} />
+              <BrandWordmark color={theme.foreground} size={Math.min(width * 0.76, 440, teamHeight) / WORDMARK_ASPECT} />
             </View>
           </>
         ) : null}
