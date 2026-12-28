@@ -1,10 +1,10 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../_generated/api'
-import { internalMutation, mutation, query, type MutationCtx } from '../_generated/server'
+import { internalMutation, internalQuery, mutation, query, type MutationCtx } from '../_generated/server'
 import type { Doc, Id } from '../_generated/dataModel'
 import { workspacePlanTierFor } from '../billing/planTier'
 import { requireServerSecret } from '../lib/auth'
-import { requireNativeCapability } from '../lib/nativeCapabilities'
+import { mayUseNativeModel, requireNativeCapability } from '../lib/nativeCapabilities'
 import { requireNativeWorkspace } from '../lib/nativeViewer'
 import { findSameMemory } from '../lib/sameMemory'
 import { FREE_PLAN_MEMORY_LIMIT } from '../../src/shared/billing/billing-pricing'
@@ -23,6 +23,7 @@ const PIECES_PER_HOUR = 250
 const PIECES_AT_ONCE = 4
 /** What one person can have waiting, about 20 million characters. Only a script reaches this. */
 const MAX_WAITING_PIECES = 5_000
+const MAX_UNFINISHED = 500
 const LEASE_MS = 4 * MINUTE
 const TOPIC = v.union(v.literal('fact'), v.literal('preference'), v.literal('project'), v.literal('decision'))
 const SOURCE = v.union(v.literal('chatgpt'), v.literal('claude'), v.literal('gemini'), v.literal('file'))
@@ -40,6 +41,17 @@ type AddArgs = { workspaceId: string; requestId: string; text: string; from?: 'c
 const start = (ctx: MutationCtx, importId: Id<'memoryImports'>, delay = 0) =>
   ctx.scheduler.runAfter(delay, internal.knowledge.memoryImportsNode.run, { importId })
 
+/** Pieces this person still has to be read, in every workspace. Too many unfinished imports to count is over the limit. */
+async function waitingPieces(ctx: MutationCtx, userId: string): Promise<number> {
+  let waiting = 0
+  for (const state of ['receiving', 'working', 'waiting', 'full'] as const) {
+    const rows = await ctx.db.query('memoryImports').withIndex('by_userId_state', q => q.eq('userId', userId).eq('state', state)).take(MAX_UNFINISHED)
+    if (rows.length === MAX_UNFINISHED) return Infinity
+    for (const row of rows) waiting += row.pieces - row.piecesDone
+  }
+  return waiting
+}
+
 async function addText(ctx: MutationCtx, userId: string, { workspaceId, requestId, text, from, part = 0, last = true }: AddArgs) {
   if (!requestId || requestId.length > 200 || text.length > MEMORY_IMPORT_PART_CHARS * 1.1) throw new ConvexError('INVALID_IMPORT')
   const found = await ctx.db.query('memoryImports')
@@ -50,10 +62,7 @@ async function addText(ctx: MutationCtx, userId: string, { workspaceId, requestI
   const pieces = cutText(text, MEMORY_IMPORT_PIECE_CHARS)
   if (!found && last && !pieces.length) throw new ConvexError('NOTHING_TO_ADD')
 
-  let waiting = pieces.length
-  const recent = await ctx.db.query('memoryImports').withIndex('by_owner', q => q.eq('workspaceId', workspaceId).eq('userId', userId)).order('desc').take(100)
-  for (const row of recent) if (row.state !== 'done' && row.state !== 'undone') waiting += row.pieces - row.piecesDone
-  if (waiting > MAX_WAITING_PIECES) throw new ConvexError('TOO_MUCH_WAITING')
+  if (await waitingPieces(ctx, userId) + pieces.length > MAX_WAITING_PIECES) throw new ConvexError('TOO_MUCH_WAITING')
 
   const now = Date.now()
   const importId = found?._id ?? await ctx.db.insert('memoryImports', {
@@ -200,6 +209,12 @@ export const claim = internalMutation({
       pieces: pieces.map(piece => ({ pieceId: piece._id, text: piece.text, attempt: piece.attempts + 1 })),
     }
   },
+})
+
+/** Asked before every batch, so a permission taken away stops the model for the rest. */
+export const mayUseModel = internalQuery({
+  args: { userId: v.string(), modelId: v.string() },
+  handler: async (ctx, { userId, modelId }) => await mayUseNativeModel(ctx, userId, modelId),
 })
 
 /** How many more memories a Free workspace holds; no limit on a paid plan. */

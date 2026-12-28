@@ -2053,6 +2053,7 @@ export default defineSchema({
     createdAt: v.number(), updatedAt: v.number(),
   }).index('by_owner', ['workspaceId', 'userId', 'createdAt'])
     .index('by_userId_requestId', ['userId', 'requestId'])
+    .index('by_userId_state', ['userId', 'state'])
     .index('by_state_updatedAt', ['state', 'updatedAt']),
 
   /** What is left to read of an import. A piece is deleted once its memories are saved. */
