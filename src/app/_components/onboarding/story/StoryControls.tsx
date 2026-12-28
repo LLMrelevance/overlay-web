@@ -1,37 +1,32 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRight, Check, Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
 import { Button, Checkbox, Input } from '@overlay/ui/primitives'
 import { LEGAL_DOCUMENTS } from '@/shared/legal/legal-documents'
 import { ONBOARDING_TOOL_LABELS } from '@/shared/onboarding/session'
-import { BrandMark } from '../onboarding-logos'
+import { AppLogo } from '../onboarding-logos'
 import type { useOnboardingConnections } from '../OnboardingTools'
-import { EMAIL, PLANS, STORY_APPS, type Plan } from './story-content'
+import { EMAIL, PLANS, type Plan } from './story-content'
+import { PILL, StoryActions, StoryDone, StoryRow } from './StoryList'
 import styles from './story.module.css'
 
 /** The onboarding story's two larger answers: connecting apps, and choosing a plan. */
 
 export function StoryApps({ connections, onAnswer }: { connections: ReturnType<typeof useOnboardingConnections>; onAnswer(): void }) {
-  const any = connections.apps instanceof Set && STORY_APPS.some((slug) => connections.apps instanceof Set && connections.apps.has(slug))
-  return <div className="flex flex-col gap-3">
-    <div className={styles.apps}>
-      {STORY_APPS.map((slug, index) => {
-        const connected = connections.apps instanceof Set && connections.apps.has(slug)
-        return <div key={slug} className={styles.app} style={{ animationDelay: `${index * 60}ms` }}>
-          <span className={styles.logo}><BrandMark id={slug} size={16} /></span>
-          <b className="text-[13px] font-medium">{ONBOARDING_TOOL_LABELS[slug]}</b>
-          {connected ? <span className="flex h-6 items-center gap-1 text-xs text-muted-foreground"><Check size={13} />Connected</span>
-            : <Button variant="outline" size="xs" disabled={connections.apps === null || Boolean(connections.connecting)} onClick={() => void connections.connect(slug)}>
-              {connections.connecting === slug ? <><Loader2 className="size-3 animate-spin" />Connecting</> : 'Connect'}
-            </Button>}
-        </div>
-      })}
+  const any = connections.connectedApps.length > 0
+  return <div className={styles.panel}>
+    <div className={styles.list}>
+      {connections.visibleApps.map(({ slug, detail }) => <StoryRow key={slug} icon={<AppLogo slug={slug} />} title={ONBOARDING_TOOL_LABELS[slug]} detail={detail}
+        end={connections.apps instanceof Set && connections.apps.has(slug) ? <StoryDone>Connected</StoryDone>
+          : <Button variant="secondary" size="sm" className={PILL} aria-label={`Connect ${ONBOARDING_TOOL_LABELS[slug]}`} disabled={connections.apps === null || Boolean(connections.connecting)} onClick={() => void connections.connect(slug)}>
+            {connections.connecting === slug ? <><Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />Connecting</> : 'Connect'}
+          </Button>} />)}
     </div>
-    {connections.error ? <p role="alert" className="text-xs text-destructive">{connections.error}</p> : null}
-    <div className="flex items-center gap-2">
-      <Button variant={any ? 'primary' : 'ghost'} size="sm" disabled={Boolean(connections.connecting)} onClick={onAnswer}>{any ? 'Continue' : 'Skip for now'}</Button>
-    </div>
+    {connections.error ? <p role="alert" className="text-right text-xs text-destructive">{connections.error}</p> : null}
+    <StoryActions>
+      <Button variant={any ? 'primary' : 'ghost'} size="sm" className={PILL} disabled={Boolean(connections.connecting)} onClick={onAnswer}>{any ? 'Continue' : 'Skip for now'}</Button>
+    </StoryActions>
   </div>
 }
 
@@ -62,9 +57,9 @@ export function StoryPlans({ plan, onPlan, busy, onContinue }: PlansProps) {
       <Checkbox checked={accepted} onCheckedChange={(value) => onAccepted(value === true)} aria-label="Accept terms and privacy policy" />
       <span>I agree to the <a className="underline" href={LEGAL_DOCUMENTS.terms.href} target="_blank" rel="noreferrer">Terms of Service</a> and <a className="underline" href={LEGAL_DOCUMENTS.privacy.href} target="_blank" rel="noreferrer">Privacy Policy</a>. Your monthly amount becomes usage credit and renews monthly.</span>
     </label> : null}
-    <div className="flex items-center gap-2">
-      <Button variant="primary" size="sm" disabled={busy || (plan !== 'free' && !accepted) || Boolean(badEmail)} onClick={() => onContinue(emails)}>{label}<ArrowRight className="size-3.5" /></Button>
-    </div>
-    <p className="text-xs text-muted-foreground">You can change plans anytime in Settings.</p>
+    <StoryActions>
+      <Button variant="primary" size="sm" className={PILL} disabled={busy || (plan !== 'free' && !accepted) || Boolean(badEmail)} onClick={() => onContinue(emails)}>{label}<ArrowRight className="size-3.5" /></Button>
+    </StoryActions>
+    <p className="text-right text-xs text-muted-foreground">You can change plans anytime in Settings.</p>
   </div>
 }

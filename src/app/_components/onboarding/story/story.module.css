@@ -9,20 +9,27 @@
 :global(html[data-desktop='mac']) .stage::before { content: ''; position: absolute; inset: 0 0 auto; height: 28px; -webkit-app-region: drag; }
 :global(html[data-desktop='mac']) .main { margin-top: 0; }
 
-.rail { display: flex; width: 0; flex: none; flex-direction: column; align-items: center; gap: 4px; overflow: hidden; padding-top: 4px; transition: width 600ms cubic-bezier(.65,0,.25,1); }
-.stage[data-rail='true'] .rail { width: 60px; }
-.railMark { display: grid; flex: none; width: 40px; height: 44px; place-items: center; }
-.slot { position: relative; display: grid; flex: none; width: 40px; height: 36px; place-items: center; border-radius: 10px; color: var(--muted-foreground); transition: background 300ms, color 300ms; }
+.rail { display: flex; width: 0; flex: none; flex-direction: column; gap: 4px; overflow: hidden; padding-top: 4px; transition: width 600ms cubic-bezier(.65,0,.25,1); }
+.stage[data-rail='true'] .rail { width: 156px; }
+.railMark { display: grid; flex: none; width: 40px; margin-left: 10px; height: 44px; place-items: center; }
+/* A place in the sidebar: its icon, where the real sidebar has it, and its name, which stays once it has landed. */
+.place { display: flex; flex: none; width: 136px; height: 36px; align-items: center; margin-left: 10px; border-radius: 10px; color: var(--muted-foreground); transition: background 300ms, color 300ms; }
+.placeName { font-size: 13px; line-height: 16px; white-space: nowrap; opacity: 0; transform: translateX(-6px); transition: opacity 300ms 80ms, transform 300ms 80ms cubic-bezier(.2,.8,.2,1); }
+.place[data-on='true'] .placeName { opacity: 1; transform: none; }
+.slot { position: relative; display: grid; flex: none; width: 40px; height: 36px; place-items: center; }
 .slot::before { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--border); transition: opacity 200ms; }
 .slot svg { opacity: 0; transform: scale(.4); transition: opacity 200ms, transform 350ms cubic-bezier(.3,1.5,.5,1); }
-.slot[data-on='true']::before { opacity: 0; }
-.slot[data-on='true'] svg { opacity: 1; transform: none; }
-.slot[data-current='true'] { background: var(--shell-selected, var(--surface-subtle)); color: var(--foreground); }
-.slot[data-current='true'] :global(.ov-body) { fill-opacity: 1; }
-.slot[data-current='true'] :global(.ov-detail) { stroke: var(--shell-selected, var(--surface-subtle)); }
-.slot[data-land='true'] { animation: land 500ms cubic-bezier(.3,1.5,.5,1); }
+.place[data-on='true'] .slot::before, .place[data-inside='true'] .slot::before { opacity: 0; }
+.place[data-on='true'] .slot svg { opacity: 1; transform: none; }
+.place[data-inside='true'] { height: 30px; }
+.place[data-inside='true'] .slot { width: 28px; height: 30px; margin-left: 12px; }
+.place[data-inside='true'][data-on='true'] .slot svg { transform: scale(.75); }
+.place[data-current='true'] { background: var(--shell-selected, var(--surface-subtle)); color: var(--foreground); }
+.place[data-current='true'] :global(.ov-body) { fill-opacity: 1; }
+.place[data-current='true'] :global(.ov-detail) { stroke: var(--shell-selected, var(--surface-subtle)); }
+.place[data-land='true'] .slot { animation: land 500ms cubic-bezier(.3,1.5,.5,1); }
 .badge { position: absolute; top: 0; right: 1px; display: grid; min-width: 14px; height: 14px; place-items: center; padding: 0 3px; border-radius: 7px; background: var(--surface-elevated); box-shadow: 0 0 0 1px var(--muted-light); color: var(--foreground); font-size: 9px; font-weight: 600; line-height: 1; animation: land 500ms cubic-bezier(.3,1.5,.5,1); }
-.avatar { display: grid; flex: none; width: 28px; height: 28px; margin: auto 0 18px; place-items: center; border-radius: 50%; background: var(--surface-subtle); font-size: 13px; font-weight: 600; }
+.avatar { display: grid; flex: none; width: 28px; height: 28px; margin: auto 0 18px 16px; place-items: center; border-radius: 50%; background: var(--surface-subtle); font-size: 13px; font-weight: 600; }
 
 .main { position: relative; display: flex; min-width: 0; flex: 1; flex-direction: column; background: var(--background); margin: 8px; border-radius: 12px; box-shadow: 0 0 0 1px var(--border); transition: margin 600ms cubic-bezier(.65,0,.25,1); }
 .stage[data-rail='true'] .main { margin-left: 0; }
@@ -51,26 +58,30 @@
 .crew { display: flex; align-items: flex-end; gap: 10px; margin-top: 10px; }
 .pop { display: inline-flex; animation: pop 500ms cubic-bezier(.3,1.6,.5,1) both; }
 
-.control { margin: 2px 0 4px; outline: none; animation: enter 420ms cubic-bezier(.2,.8,.2,1) both; }
+/* The person's side of the conversation: everything they answer with keeps to the right, as their messages do. */
+.control { display: flex; flex-direction: column; align-items: flex-end; margin: 4px 0; outline: none; animation: enter 420ms cubic-bezier(.2,.8,.2,1) both; }
+.control > * { max-width: 100%; }
+.control [data-actions], .control [data-note] { justify-content: flex-end; }
+/* The main button is last, nearest the edge, also in the parts shared with the older setup and Settings. */
+.control [data-actions] > [data-variant='primary'] { order: 1; }
+.control [data-actions] > button, .panel [data-variant='outline'], .panel [data-variant='secondary'] { border-radius: 999px; }
+:global(:root:not([data-theme='dark'])) .panel [data-variant='outline'], :global(:root:not([data-theme='dark'])) .panel [data-variant='secondary'] { background: var(--surface-elevated); }
+:global(:root:not([data-theme='dark'])) .panel [data-variant='outline']:hover, :global(:root:not([data-theme='dark'])) .panel [data-variant='secondary']:hover { background: var(--background); }
+.panel { display: flex; width: 100%; max-width: 480px; flex-direction: column; gap: 10px; }
 .answer { display: flex; align-self: flex-end; align-items: center; gap: 6px; margin-top: 4px; padding: 4px 4px 4px 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface-elevated); animation: enter 420ms cubic-bezier(.2,.8,.2,1) both; }
 .answer:focus-within { border-color: var(--muted-light); }
 .answer input { width: 190px; min-width: 0; border: 0; background: none; outline: none; font-size: 14.5px; }
 .caption { align-self: flex-end; margin-right: 12px; color: var(--muted-foreground); font-size: 11.5px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .chips > * { animation: enter 420ms cubic-bezier(.2,.8,.2,1) both; }
-.apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.app { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-elevated); animation: enter 420ms cubic-bezier(.2,.8,.2,1) both; }
-.list { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-elevated); }
-.list > * + * { border-top: 1px solid var(--border); }
-.row { display: flex; min-height: 52px; align-items: center; gap: 12px; padding: 9px 12px; }
-.rowIcon { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: 8px; background: var(--surface-subtle); color: var(--muted-foreground); }
-.fine { display: flex; gap: 8px; color: var(--muted-foreground); font-size: 12px; line-height: 17px; }
+.list { overflow: hidden; border-radius: 18px; background: var(--soft-group); }
+.list > * + * { border-top: 1px solid var(--soft-line); }
+.row { display: flex; min-height: 60px; align-items: center; gap: 12px; padding: 10px 14px; }
+.rowIcon, .panel [data-row-icon] { display: grid; flex: none; width: 36px; height: 36px; place-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-elevated); color: var(--foreground); }
+.fine { display: flex; justify-content: flex-end; gap: 6px; color: var(--muted-foreground); font-size: 12px; line-height: 17px; }
 .fine svg { flex: none; width: 14px; height: 14px; margin-top: 1px; }
 .problem { color: var(--destructive); font-size: 12px; line-height: 17px; }
-/* The export list is shared with Settings, where it has no outline; here it matches the other lists. */
-.exports > input + div { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-elevated); }
-.label { margin: 4px 0 -4px; font-size: 13px; font-weight: 500; }
-.logo { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.label { margin: 4px 14px -4px; color: var(--muted-foreground); font-size: 12.5px; }
 .task { padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-elevated); box-shadow: 0 6px 20px rgba(0,0,0,.05); }
 .task input { width: 100%; border: 0; background: none; outline: none; font-size: 15px; font-weight: 500; }
 .assignee { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px; border-radius: 999px; background: var(--surface-subtle); color: var(--foreground); font-size: 12.5px; }
@@ -83,7 +94,6 @@
 .tile { position: absolute; top: 0; left: 0; display: grid; width: 84px; height: 84px; place-items: center; border-radius: 22px; background: var(--surface-elevated); box-shadow: 0 14px 36px rgba(0,0,0,.14), 0 0 0 1px var(--border); color: var(--foreground); opacity: 0; }
 .tileLabel { position: absolute; transform: translateX(-50%); font-size: 15px; font-weight: 600; animation: enter 400ms 150ms cubic-bezier(.2,.8,.2,1) both; transition: opacity 300ms; }
 .hide { opacity: 0; }
-.tip { position: absolute; padding: 4px 9px; border-radius: 7px; background: var(--button-primary-bg); color: var(--button-primary-text); font-size: 12px; font-weight: 500; white-space: nowrap; animation: tip 1700ms ease forwards; }
 
 @keyframes enter { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 @keyframes leave { to { opacity: 0; transform: translateY(-14px); } }
@@ -91,14 +101,19 @@
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.3); } }
 @keyframes land { 0% { transform: scale(.8); } 55% { transform: scale(1.12); } 100% { transform: none; } }
 @keyframes fade { from { opacity: 0; } }
-@keyframes tip { 0% { opacity: 0; transform: translate(-6px, -50%); } 12%, 78% { opacity: 1; transform: translate(0, -50%); } 100% { opacity: 0; transform: translate(0, -50%); } }
 
 @media (max-width: 640px) {
-  .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plans { grid-template-columns: minmax(0, 1fr); }
   .main { margin: 0; border-radius: 0; box-shadow: none; }
   .scroll { padding: 20px 16px 32px; }
   .bubble { max-width: 88%; }
+  /* A narrow sidebar has its names under the icons. */
+  .stage[data-rail='true'] .rail { width: 76px; }
+  .railMark { margin-left: 18px; }
+  .avatar { margin-left: 24px; }
+  .place, .place[data-inside='true'] { width: 72px; height: 48px; flex-direction: column; justify-content: center; margin-left: 2px; }
+  .place .slot, .place[data-inside='true'] .slot { width: 40px; height: 28px; margin-left: 0; }
+  .placeName { font-size: 11px; line-height: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage *, .stage { animation: none !important; transition: none !important; }

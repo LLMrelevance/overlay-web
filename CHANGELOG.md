@@ -5,6 +5,9 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 ## Unreleased
 
 - Stripe promotion codes now work on Personal and Teams plans: a plan that is partly or fully discounted turns on with its full monthly credit. Before, a discounted plan was charged but never turned on.
+- Setting up a new account reads like a conversation: Overlay is on the left and your answers are on the right. Connecting apps and AI plans now uses the same rows as Settings, and each place's name stays beside its icon during the tour.
+- The task box on Work now matches the message box in chats and agent threads, with assignee, schedule and other settings in the row under it.
+- The desktop update card sits in the bottom-right corner instead of floating above the message box, which moves aside for it.
 - The iPhone and iPad welcome screen shows the Overlay name large, in the space between the floating agents, instead of small above the headline. From the next build.
 - You can bring your old chats into Overlay: ChatGPT, Claude and Gemini from the file each app exports, and Codex and Claude Code from your computer in the desktop app. They are private to you under Chats → Imported, can be searched, and Continue starts a thread that already knows what was said. Setup offers it as a step you can skip, one email reminds you to add an export, and Overlay can suggest memories from them for you to review. The desktop part comes with the next desktop release.
 - Overlay Desktop 0.15.0 bundles Agent Host 0.15.0, so threads kept on this computer can change folders between replies, on Mac, Windows and Linux.

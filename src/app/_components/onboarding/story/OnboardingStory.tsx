@@ -22,11 +22,12 @@ import { OnboardingPaymentState } from '../OnboardingPayment'
 import { useOnboardingConnections } from '../OnboardingTools'
 import { navigateToOnboardingCheckout } from '../checkout-navigation'
 import { trackOnboarding } from '../onboarding-analytics'
-import { CREW, exportsTalk, lastScreen, listNames, RAIL, readInvites, resumeScreen, screensFor, stepOf, STOP, STORY_APPS, TOUR, writeInvites, type Control, type Ending, type Plan, type RailKey, type Screen } from './story-content'
+import { CREW, exportsTalk, IN_MORE, lastScreen, listNames, RAIL, readInvites, resumeScreen, screensFor, stepOf, STOP, STORY_APPS, TOUR, writeInvites, type Control, type Ending, type Plan, type RailKey, type Screen } from './story-content'
 import { StoryApps, StoryPlans } from './StoryControls'
 import { StoryComputer } from './StoryDesktop'
-import { flyCard, flyIcon, showTip } from './story-flights'
+import { flyCard, flyIcon } from './story-flights'
 import { NameForm, RoleForm, TaskForm, UsesForm } from './StoryForms'
+import { PILL } from './StoryList'
 import { StoryAgentContext, StoryExports } from './StoryImports'
 import { saveContext } from './story-memories'
 import { StoryProviders } from './StoryProviders'
@@ -63,10 +64,10 @@ function useScreens() {
 }
 
 /** The app's sidebar while it is being built: hidden, then filling up on the tour. */
-type Sidebar = { shown: boolean; lit: ReadonlySet<RailKey>; current: RailKey | null; badge: boolean }
+type Sidebar = { shown: boolean; lit: ReadonlySet<string>; current: RailKey | null; badge: boolean }
 function sidebarAt(screen: Screen): Sidebar {
   const toured = screen === 'task' || screen === 'plan'
-  return { shown: toured, lit: new Set(toured ? RAIL.map((item) => item.key) : []), current: toured ? 'work' : null, badge: screen === 'plan' }
+  return { shown: toured, lit: new Set(toured ? [...RAIL, ...IN_MORE].map((item) => item.key) : []), current: toured ? 'work' : null, badge: screen === 'plan' }
 }
 
 export function OnboardingStory({ session, billingSummary, workspaceName, personal, onChange, onSkip }: Props) {
@@ -79,7 +80,7 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
   const [screen, setScreen] = useState<Screen>(initial)
   const [hero, setHero] = useState<'hidden' | 'big' | 'small'>(initial === 'name' ? 'hidden' : 'small')
   const [sidebar, setSidebar] = useState<Sidebar>(() => sidebarAt(initial))
-  const [landing, setLanding] = useState<RailKey | null>(null)
+  const [landing, setLanding] = useState<string | null>(null)
   const [ending, setEnding] = useState(false)
   const [gone, setGone] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -92,7 +93,7 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
   const main = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   const icons = useRef<HTMLDivElement>(null)
-  const slots = useRef(new Map<RailKey, HTMLSpanElement>())
+  const slots = useRef(new Map<string, HTMLSpanElement>())
   const taskCard = useRef<HTMLDivElement>(null)
   const latest = useRef(session)
   // The script outlives renders, so it reads what changes under it through a ref.
@@ -144,11 +145,10 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
   }, [ask, attempt])
 
   const fly = useCallback(async ({ key, label, to }: typeof TOUR[number]) => {
-    const slot = slots.current.get(to), icon = icons.current?.querySelector<SVGElement>(`[data-icon="${key}"] svg`)
+    const slot = slots.current.get(key), icon = icons.current?.querySelector<SVGElement>(`[data-icon="${key}"] svg`)
     if (!reduce.current && slot && icon && stage.current && main.current && layer.current) await flyIcon({ icon, slot, stage: stage.current, main: main.current, layer: layer.current, label, sleep })
-    setSidebar((now) => ({ ...now, lit: new Set(now.lit).add(to) }))
-    setLanding(to)
-    if (slot && stage.current && layer.current) showTip({ slot, stage: stage.current, layer: layer.current, label })
+    setSidebar((now) => ({ ...now, lit: new Set(now.lit).add(to).add(key) }))
+    setLanding(key)
     await sleep(600)
   }, [reduce, sleep])
 
@@ -406,16 +406,16 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
       case 'role': return <RoleForm saved={session.profile.about} onAnswer={(value) => answer('role', value)} />
       case 'uses': return <UsesForm choices={onboardingChoices({ ...session, step: 'daily' }).map((choice) => choice.label)} saved={session.profile.daily} onAnswer={(value) => answer('uses', value)} />
       case 'ai': return <StoryProviders workspaceId={workspaceId} workspaceName={workspaceName} onAnswer={(names) => answer('ai', names)} />
-      case 'memories': return <OnboardingContext disabled={busy} onSave={(text) => answer('memories', text)} onSkip={() => answer('memories', '')} />
+      case 'memories': return <div className={styles.panel}><OnboardingContext disabled={busy} onSave={(text) => answer('memories', text)} onSkip={() => answer('memories', '')} /></div>
       case 'exports': return <StoryExports workspaceId={workspaceId} onAnswer={(value) => answer('exports', value)} />
       case 'import': return <StoryAgentContext workspaceId={workspaceId} onAnswer={(value) => answer('import', value)} />
       case 'computer': return <StoryComputer workspaceId={workspaceId} onAnswer={(connected) => answer('computer', connected)} />
       case 'apps': return <StoryApps connections={connections} onAnswer={() => answer('apps', undefined)} />
-      case 'show': return <Button variant="primary" size="sm" onClick={() => answer('show', undefined)}>Show me<ArrowRight className="size-3.5" /></Button>
-      case 'retry': return <Button variant="outline" size="sm" onClick={() => answer('retry', undefined)}>Try again</Button>
+      case 'show': return <Button variant="primary" size="sm" className={PILL} onClick={() => answer('show', undefined)}>Show me<ArrowRight className="size-3.5" /></Button>
+      case 'retry': return <Button variant="secondary" size="sm" className={PILL} onClick={() => answer('retry', undefined)}>Try again</Button>
       case 'task': return <TaskForm initial={session.taskDraft ?? ''} suggestions={session.suggestions} busy={busy} card={taskCard} onAnswer={(value) => answer('task', value)} />
       case 'plan': return <StoryPlans plan={plan} onPlan={setPlan} busy={busy} onContinue={(emails) => { writeInvites(workspaceId, plan === 'teams' ? emails : []); answer('plan', plan) }} />
-      case 'payment': return <OnboardingPaymentState
+      case 'payment': return <div className={styles.panel}><OnboardingPaymentState
         workspaceId={workspaceId} workspaceName={workspaceName} personal={personal}
         billingContactName={session.workspaceContext?.billingContactName} showReply={false} summary={billingSummary}
         title={session.taskDraft ?? ''} disabled={busy}
@@ -423,7 +423,7 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
         onStart={async () => answer('payment', 'start')}
         onFinishSetup={async () => answer('payment', 'draft')}
         onEdit={() => void goTo('task')}
-      />
+      /></div>
     }
   }
 
@@ -431,9 +431,11 @@ export function OnboardingStory({ session, billingSummary, workspaceName, person
     <div ref={stage} className={styles.stage} data-rail={sidebar.shown} data-gone={gone}>
       <nav className={styles.rail} aria-hidden>
         <span className={styles.railMark}><OverlayMark size={22} label="" /></span>
-        {RAIL.map(({ key, Icon }) => <span key={key} ref={(node) => { if (node) slots.current.set(key, node); else slots.current.delete(key) }}
-          className={styles.slot} data-on={sidebar.lit.has(key)} data-land={landing === key} data-current={sidebar.current === key}>
-          <Icon size={20} />{key === 'work' && sidebar.badge ? <b className={styles.badge}>1</b> : null}
+        {[...RAIL, ...IN_MORE].map(({ key, label, Icon }) => <span key={key} className={styles.place} data-on={sidebar.lit.has(key)} data-land={landing === key} data-current={sidebar.current === key} data-inside={IN_MORE.some((place) => place.key === key)}>
+          <span ref={(node) => { if (node) slots.current.set(key, node); else slots.current.delete(key) }} className={styles.slot}>
+            <Icon size={20} />{key === 'work' && sidebar.badge ? <b className={styles.badge}>1</b> : null}
+          </span>
+          <span className={styles.placeName}>{label}</span>
         </span>)}
         <span className={styles.avatar}>{(session.profile.name || accountName || '?').slice(0, 1).toUpperCase()}</span>
       </nav>

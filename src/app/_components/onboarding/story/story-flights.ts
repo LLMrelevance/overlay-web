@@ -32,17 +32,6 @@ export async function flyIcon({ icon, slot, stage, main, layer, label, sleep }: 
   try { await sleep(700) } finally { tile.remove() }
 }
 
-/** The name beside an icon that has just landed. */
-export function showTip({ slot, stage, layer, label }: { slot: HTMLElement; stage: HTMLElement; layer: HTMLElement; label: string }) {
-  const target = slot.getBoundingClientRect(), box = stage.getBoundingClientRect()
-  const tip = document.createElement('div')
-  tip.className = styles.tip
-  tip.textContent = label
-  Object.assign(tip.style, { left: `${target.right - box.left + 10}px`, top: `${target.top - box.top + target.height / 2}px` })
-  layer.append(tip)
-  window.setTimeout(() => tip.remove(), 1800)
-}
-
 /** A copy of the card shrinks into a place in the sidebar. */
 export async function flyCard({ card, slot, stage, layer, sleep }: { card: HTMLElement; slot: HTMLElement; stage: HTMLElement; layer: HTMLElement; sleep: Sleep }) {
   const box = stage.getBoundingClientRect(), from = card.getBoundingClientRect(), to = slot.getBoundingClientRect()

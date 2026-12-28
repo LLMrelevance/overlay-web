@@ -12,7 +12,7 @@ import { useComputerImport } from '@/features/chat-import/hooks/useComputerImpor
 import { useExportImport } from '@/features/chat-import/hooks/useExportImport'
 import { COMPUTER_APPS, plural } from '@/features/chat-import/lib/apps'
 import { listNames, type Answers } from './story-content'
-import { StoryRow } from './StoryProviders'
+import { PILL, StoryActions, StoryRow } from './StoryList'
 import styles from './story.module.css'
 
 /** The steps for bringing chats over (internal/develop/chat-import.md). Both can be skipped. */
@@ -23,11 +23,11 @@ export function StoryExports({ workspaceId, onAnswer }: { workspaceId: string; o
   const imported = EXPORT_FILE_SOURCES.reduce((total, source) => total + chatsFrom(source), 0)
   const waiting = EXPORT_FILE_SOURCES.filter((source) => !chatsFrom(source) && imports.overview?.requests.some((entry) => entry.source === source))
   const started = Boolean(imported || waiting.length)
-  return <div className="flex flex-col gap-3">
-    <div className={styles.exports}><ExportFiles imports={imports} /></div>
+  return <div className={styles.panel}>
+    <ExportFiles imports={imports} />
     <p className={styles.fine}><LockKeyhole aria-hidden />Your file is opened on this device. Only the chats you choose are copied, and only you can see them.</p>
-    <div><Button variant={started ? 'primary' : 'ghost'} size="sm" disabled={Boolean(imports.reading || imports.saving)}
-      onClick={() => onAnswer({ imported, waiting: waiting.map((source) => IMPORTED_CHAT_SOURCE_NAMES[source]) })}>{started ? 'Continue' : 'Skip for now'}</Button></div>
+    <StoryActions><Button variant={started ? 'primary' : 'ghost'} size="sm" className={PILL} disabled={Boolean(imports.reading || imports.saving)}
+      onClick={() => onAnswer({ imported, waiting: waiting.map((source) => IMPORTED_CHAT_SOURCE_NAMES[source]) })}>{started ? 'Continue' : 'Skip for now'}</Button></StoryActions>
   </div>
 }
 
@@ -70,18 +70,18 @@ export function StoryAgentContext({ workspaceId, onAnswer }: { workspaceId: stri
   const from = scan.apps.filter((app) => app.items.some((item) => picked.has(item.id))).map((app) => app.name)
   const label = chosen.length ? `Import ${plural(chosen.length, 'chat')}${withSettings ? ' and settings' : ''}` : 'Import settings'
 
-  return <div className="flex flex-col gap-3">
+  return <div className={styles.panel}>
     {apps.length ? <>
       <p className={styles.label}>Chats from the last 30 days</p>
       <div className={styles.list}>
         {apps.map((app) => <CheckRow key={app.source} on={!left.has(app.source)} disabled={busy} onToggle={() => setLeft((current) => toggled(current, app.source))}
-          icon={<ImportedAppLogo source={app.source} size={16} />} title={IMPORTED_CHAT_SOURCE_NAMES[app.source]} detail={`${plural(app.recent.length, 'chat')} of ${app.total.toLocaleString('en-US')}`} />)}
+          icon={<ImportedAppLogo source={app.source} size={20} />} title={IMPORTED_CHAT_SOURCE_NAMES[app.source]} detail={`${plural(app.recent.length, 'chat')} of ${app.total.toLocaleString('en-US')}`} />)}
       </div>
     </> : null}
     {items.length && !settingsDone ? <>
       <p className={styles.label}>Settings</p>
       <div className={styles.list}>
-        <CheckRow on={settingsOn} disabled={busy} onToggle={() => setSettingsOn(!settingsOn)} icon={<SlidersHorizontal size={16} />}
+        <CheckRow on={settingsOn} disabled={busy} onToggle={() => setSettingsOn(!settingsOn)} icon={<SlidersHorizontal size={18} strokeWidth={1.75} />}
           title="Instructions, skills and MCP servers" detail={picked.size ? `${plural(picked.size, 'item')} from ${listNames(from)}` : 'Choose them in Settings → Import'} />
       </div>
     </> : null}
@@ -105,20 +105,20 @@ function Looking() {
 }
 
 function NothingLeft({ found, onAnswer }: { found: boolean; onAnswer(): void }) {
-  return <div className="flex flex-col items-start gap-3">
-    <p className="text-[13px] text-muted-foreground">{found ? 'You already brought these over. Older chats are in Settings → Import.' : 'I didn’t find any. If you set one up later, import it from Settings → Import.'}</p>
-    <Button variant="primary" size="sm" onClick={onAnswer}>Continue</Button>
+  return <div className={styles.panel}>
+    <p className="text-right text-[13px] text-muted-foreground">{found ? 'You already brought these over. Older chats are in Settings → Import.' : 'I didn’t find any. If you set one up later, import it from Settings → Import.'}</p>
+    <StoryActions><Button variant="primary" size="sm" className={PILL} onClick={onAnswer}>Continue</Button></StoryActions>
   </div>
 }
 
 function ImportButtons({ busy, failed, label, disabled, onImport, onSkip }: {
   busy: boolean; failed: boolean; label: string; disabled: boolean; onImport(): void; onSkip(): void
 }) {
-  return <div className="flex flex-wrap items-center gap-2">
-    <Button variant="primary" size="sm" disabled={busy || disabled} onClick={onImport}>
+  return <StoryActions>
+    <Button variant="ghost" size="sm" className={PILL} disabled={busy} onClick={onSkip}>{failed ? 'Continue without the rest' : 'Skip for now'}</Button>
+    <Button variant="primary" size="sm" className={PILL} disabled={busy || disabled} onClick={onImport}>
       {busy ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : null}{busy ? 'Bringing them over' : failed ? 'Try again' : label}</Button>
-    <Button variant="ghost" size="sm" disabled={busy} onClick={onSkip}>{failed ? 'Continue without the rest' : 'Skip for now'}</Button>
-  </div>
+  </StoryActions>
 }
 
 function CheckRow({ on, disabled, onToggle, ...row }: { on: boolean; disabled: boolean; onToggle(): void } & Pick<Parameters<typeof StoryRow>[0], 'icon' | 'title' | 'detail'>) {
