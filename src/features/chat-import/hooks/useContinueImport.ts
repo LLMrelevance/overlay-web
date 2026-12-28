@@ -31,7 +31,7 @@ async function keepOnComputer(convex: ConvexReactClient, bridge: DesktopBridge, 
   for (;;) {
     const page: FunctionReturnType<typeof api.chat.importedChats.messages> = await convex.query(api.chat.importedChats.messages, { workspaceId, chatId, paginationOpts: { numItems: 200, cursor } })
     const messages = page.page.map(({ role, text, at, actions, files }) => ({ role, text, at, ...(actions ? { actions } : {}), ...(files ? { files } : {}) }))
-    await bridge.call('localChats.keep', { owner, id, source, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, from, messages })
+    await bridge.call('localChats.keep', { owner, id, source, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, messageCount: chat.messageCount, from, messages })
     from += messages.length
     if (page.isDone) break
     cursor = page.continueCursor

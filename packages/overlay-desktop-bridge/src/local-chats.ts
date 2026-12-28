@@ -35,7 +35,9 @@ export const localChatSchemas = {
   "localChats.keep": z
     .object({
       owner, id: savedChatId, source: z.enum(EXPORT_FILE_SOURCES), title: z.string().max(300),
-      createdAt: z.number(), updatedAt: z.number(), from: z.number().int().min(0),
+      createdAt: z.number(), updatedAt: z.number(),
+      /** How many the whole chat has. */
+      messageCount: z.number().int().min(1), from: z.number().int().min(0),
       messages: z.array(z.object({
         role: z.enum(["user", "assistant"]), text: z.string().max(IMPORTED_MESSAGE_MAX_CHARACTERS), at: z.number().nullable(),
         actions: lines(200), files: lines(50),

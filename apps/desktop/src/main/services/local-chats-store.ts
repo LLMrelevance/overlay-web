@@ -65,8 +65,12 @@ export class LocalChatsStore {
     this.writeAll(owner, [chat, ...this.all(owner).filter(saved => saved.id !== chat.id)])
   }
 
-  /** Adds the next part of a chat kept only for a thread. The first part starts it again. */
-  async keep(owner: Owner, chat: Omit<SavedChat, 'cwd' | 'messageCount' | 'listed'>, from: number, messages: LocalChatMessage[]): Promise<void> {
+  /**
+   * Adds the next part of a chat kept only for a thread. One that is already whole never changes, so a second try that
+   * stops partway can't shorten what a thread has; an unfinished one starts again with the first part.
+   */
+  async keep(owner: Owner, { messageCount, ...chat }: Omit<SavedChat, 'cwd' | 'listed'>, from: number, messages: LocalChatMessage[]): Promise<void> {
+    if (this.find(owner, chat.id)?.messageCount === messageCount) return
     const before = from === 0 ? [] : await this.messages(owner, chat.id)
     if (before.length !== from) throw new Error('Part of this chat is missing. Try again.')
     const all = [...before, ...messages]

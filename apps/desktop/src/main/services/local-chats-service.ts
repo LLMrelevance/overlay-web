@@ -98,8 +98,8 @@ class LocalChatsService {
     return { chat: summary(chat), messages: all.slice(from, end), next: end < all.length ? end : null }
   }
 
-  async keep({ owner, id, source, title, createdAt, updatedAt, from, messages }: Input<'localChats.keep'>): Promise<void> {
-    await this.store().keep(owner, { id, source, title, createdAt, updatedAt }, from, messages)
+  async keep({ owner, id, source, title, createdAt, updatedAt, messageCount, from, messages }: Input<'localChats.keep'>): Promise<void> {
+    await this.store().keep(owner, { id, source, title, createdAt, updatedAt, messageCount }, from, messages)
   }
 
   async search({ owner, words }: Input<'localChats.search'>): Promise<Results['localChats.search']> {

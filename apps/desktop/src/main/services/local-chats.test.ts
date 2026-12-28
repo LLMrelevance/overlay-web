@@ -113,15 +113,17 @@ describe('imported copies', () => {
 
   it('of an export chat are kept in parts, unlisted, and never with a part missing', async () => {
     const store = new LocalChatsStore(join(home, 'imported'))
-    const kept = { id: 'chatgpt:k1', source: 'chatgpt' as const, title: 'Lisbon', createdAt: 1, updatedAt: 2 }
+    const kept = { id: 'chatgpt:k1', source: 'chatgpt' as const, title: 'Lisbon', createdAt: 1, updatedAt: 2, messageCount: 3 }
     const say = (text: string) => ({ role: 'user' as const, text, at: null })
+    await store.keep(alice, kept, 0, [say('one')])
+    // Stopped there; the next try starts it again.
     await store.keep(alice, kept, 0, [say('one'), say('two')])
     await expect(store.keep(alice, kept, 3, [say('four')])).rejects.toThrow(/missing/)
     await store.keep(alice, kept, 2, [say('three')])
     expect(store.all(alice)).toMatchObject([{ id: 'chatgpt:k1', listed: false, messageCount: 3, cwd: null }])
     expect((await store.messages(alice, 'chatgpt:k1')).map(message => message.text)).toEqual(['one', 'two', 'three'])
-    // Continued again: the same chat from its start, not twice.
+    // Continued again, and stopped after the first part: the first thread's copy stays whole.
     await store.keep(alice, kept, 0, [say('one')])
-    expect(await store.messages(alice, 'chatgpt:k1')).toHaveLength(1)
+    expect(await store.messages(alice, 'chatgpt:k1')).toHaveLength(3)
   })
 })
