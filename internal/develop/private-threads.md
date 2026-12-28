@@ -500,7 +500,7 @@ or `private-thread-limits.ts` (web), and has a next page, part or batch.
   in a paid workspace, whatever extension version is installed. Without a connected browser its result says what to turn on, and never to use
   the screen or `computer_browser` instead. The token names the turn (`dr`, `run`) only when a signed-in session asked for it, and only such a
   turn gets the tool. A renewed token is a new run, so "Allow once" is asked again. The thread's id isn't sent, so tabs are kept per
-  agent. Only a host that asks before typing and confirmed clicks sends `x-overlay-asks-browser: 1` (the release after 0.15.0); for
+  agent. Only a host that asks before typing and confirmed clicks sends `x-overlay-asks-browser: 1` (0.16.0 and later); for
   older hosts the server refuses those actions. When Chrome is connected directly to Desktop (extension 0.7.0), that tool is
   used instead.
 - **Local MCP servers.** Added by hand in Settings → Desktop → MCP servers on this computer (a command line split
