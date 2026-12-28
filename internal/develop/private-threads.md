@@ -483,7 +483,7 @@ or `private-thread-limits.ts` (web), and has a next page, part or batch.
   desktop sends it only to its own server's `/api/mcp`. Without a token (signed out, offline) the turn runs with this
   computer's tools only.
 - **Which Overlay tools.** The agent's own tool grant, minus what a thread on this computer can't show or run
-  (`PRIVATE_THREAD_WITHHELD_TOOL_IDS` in `src/shared/mcp/access.ts`: generated UI, Chrome, drafting skills and
+  (`PRIVATE_THREAD_WITHHELD_TOOL_IDS` in `src/shared/mcp/access.ts`: generated UI, drafting skills and
   automations from the chat, assignments). Posting, creating or changing agents, moving, archiving and restoring ask
   first (`PRIVATE_THREAD_ASK_FIRST_TOOL_IDS`, matched by the host's `OVERLAY_TOOLS_THAT_ASK`). Only a host that
   asks sends `x-overlay-asks-first: 1` (`ASKS_FIRST_HEADER`); without it the server withholds those tools
@@ -496,6 +496,13 @@ or `private-thread-limits.ts` (web), and has a next page, part or batch.
   (`FREE_PLAN_STORAGE_BYTES`, 1 GB) and memories stop at 500 (`FREE_MEMORY_LIMIT`); web searches (each query of a batch, each deep search or page fetch) count
   against 50 a month per person in `privateThreadAllowances`, counted before they run, and the tool says so plainly
   at the limit. Unpaid workspace with other people: no Overlay tools.
+- **The person's own Chrome.** The same `chrome_browser` tool and channel as a cloud thread (`src/server/mcp/private-thread-browser.ts`),
+  in a paid workspace, whatever extension version is installed. Without a connected browser its result says what to turn on, and never to use
+  the screen or `computer_browser` instead. The token names the turn (`dr`, `run`) only when a signed-in session asked for it, and only such a
+  turn gets the tool. A renewed token is a new run, so "Allow once" is asked again. The thread's id isn't sent, so tabs are kept per
+  agent. Only a host that asks before typing and confirmed clicks sends `x-overlay-asks-browser: 1` (the release after 0.15.0); for
+  older hosts the server refuses those actions. When Chrome is connected directly to Desktop (extension 0.7.0), that tool is
+  used instead.
 - **Local MCP servers.** Added by hand in Settings → Desktop → MCP servers on this computer (a command line split
   without a shell, plus `NAME=value` lines) or imported from Claude Code, Codex, Claude Desktop, Cursor or Gemini CLI
   (desktop setup and Settings → Import). They belong to the computer, like model keys. A turn gets them only when the
