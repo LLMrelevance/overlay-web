@@ -5,6 +5,9 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 ## Unreleased
 
 - The setup tour now shows the same narrow sidebar as the app, naming each place in a tooltip beside its icon and listing Files, Extensions and Automations in the More menu. In dark mode, setup's Connect and Allow buttons now stand out from their rows.
+- Agent threads work the same in the cloud and on your computer: replies on this computer can now be retried, deleted, replied to and branched, a message with no reply has Try again, and folders from Overlay Files are in the folder menu. After a move, the cloud part of the thread keeps its steps, images and times.
+- Threads moved to your computer no longer stop with "The model call was not valid: a message has an unsupported part" after Claude replies. Threads that already stopped work again.
+- With Sync on, changing a thread's folder no longer mixes the new folder into the last one's copy in Files, and turns you delete also leave the synced copy.
 - Stripe promotion codes now work on Personal and Teams plans: a plan that is partly or fully discounted turns on with its full monthly credit. Before, a discounted plan was charged but never turned on.
 - Setting up a new account reads like a conversation: Overlay is on the left and your answers are on the right. Connecting apps and AI plans now uses the same rows as Settings.
 - The task box on Work now matches the message box in chats and agent threads, with assignee, schedule and other settings in the row under it.

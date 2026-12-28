@@ -3174,7 +3174,8 @@ export default defineSchema({
   /** One message of a synced thread, as the desktop app stores it (an AI SDK UI message, serialized). */
   localThreadCopyMessages: defineTable({
     copyId: v.id('localThreadCopies'), position: v.number(), messageId: v.string(), body: v.string(),
-  }).index('by_copyId_position', ['copyId', 'position']),
+  }).index('by_copyId_position', ['copyId', 'position'])
+    .index('by_copyId_messageId', ['copyId', 'messageId']),
 
   /**
    * A chat the person imported from another AI app (internal/develop/chat-import.md). Read-only, and only they can see
