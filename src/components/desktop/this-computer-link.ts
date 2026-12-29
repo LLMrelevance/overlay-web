@@ -9,14 +9,16 @@ import { computerKey } from '@/shared/agents/your-computers'
  * `ThisComputerLink` checks that they are really there and that nothing is using the connection.
  */
 export function shouldMoveConnection({ status, platform, userId, environments }: {
-  status: Pick<LocalComputerStatus, 'environmentId' | 'keepAvailable' | 'computerName' | 'workFolder'>
+  status: Pick<LocalComputerStatus, 'environmentId' | 'hostState' | 'keepAvailable' | 'computerName' | 'workFolder'>
   platform: string
   userId: string
   /** Every row of the workspace on screen, removed ones too. */
   environments: readonly AgentEnvironmentResource[]
 }): boolean {
-  // Never connected, or its owner stopped it here in Settings → Desktop.
-  if (!status.environmentId || !status.keepAvailable) return false
+  if (!status.environmentId) return false
+  // Its owner stopped it in Settings → Desktop. Signing out also clears `keepAvailable`, but the host then starts again
+  // with the next sign-in, so the setting alone doesn't mean it is off.
+  if (!status.keepAvailable && status.hostState === 'idle') return false
   // Connected here, or removed here: only the person connects a removed computer again.
   if (environments.some(({ id }) => id === status.environmentId)) return false
   const key = computerKey({ name: status.computerName, platform, filesystemGrant: { mode: 'selected_roots', roots: [status.workFolder] } })
