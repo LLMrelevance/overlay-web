@@ -54,7 +54,9 @@ export const state = query({
     const removed = !environment || isRemoved(environment) || environment.workspaceId !== copy.workspaceId
       || environment.approvedByUserId !== copy.userId
     const recent = await ctx.db.query('localThreadCommands').withIndex('by_copyId_createdAt', q => q.eq('copyId', copy._id)).order('desc').take(20)
-    const command = recent.find(row => row.input?.kind !== 'stop' && !(row.status === 'done' && !row.input)) ?? null
+    // Only the newest turn counts: one that went well also settles an older failure.
+    const latest = recent.find(row => row.input?.kind !== 'stop')
+    const command = latest && latest.status !== 'done' ? latest : null
     const reply = command ? await replyOf(ctx, command) : null
     return {
       computer: { known: copy.environmentId !== undefined, removed, off: environment?.pausedAt !== undefined, remoteSeenAt: environment?.remoteSeenAt ?? null },
@@ -189,7 +191,8 @@ export const finish = mutation({
     if (reply) await ctx.db.delete(reply._id)
     await ctx.db.patch(command._id, {
       status: args.error ? 'failed' : 'done', updatedAt: Date.now(), ...(args.error ? { error: args.error.slice(0, 1_000) } : {}),
-      ...(args.unsent ? {} : { input: undefined }),
+      // A stop stays recognizable, so it is never taken for the thread's last turn.
+      ...(args.unsent || command.input?.kind === 'stop' ? {} : { input: undefined }),
     })
     return null
   },

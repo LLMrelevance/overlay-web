@@ -153,6 +153,25 @@ describe('continuing a thread from a browser', () => {
     expect((await state()).command).toMatchObject({ status: 'failed', error: 'STOPPED' })
   })
 
+  test('a turn that went well settles an older failure, and a stop is never the last turn', async () => {
+    const { as, open, send, claim, state } = await seed()
+    const finish = (commandId: string, result = {}) => as('alice').mutation(fn('agents/remoteThreads:finish', 'mutation'), { workspaceId, commandId, ...result })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await open()
+    for (const [id, result] of [['command-1', { error: 'THREAD_BUSY', unsent: true }], ['command-2', {}]] as const) {
+      vi.setSystemTime(Date.now() + 10)
+      await send(id, message)
+      await claim(id)
+      await finish(id, result)
+      if (id === 'command-1') expect((await state()).command).toMatchObject({ status: 'failed', input: message })
+    }
+    vi.setSystemTime(Date.now() + 10)
+    await send('command-stop', { kind: 'stop' })
+    await claim('command-stop')
+    await finish('command-stop', { error: 'x' })
+    expect((await state()).command).toBeNull()
+  })
+
   test('no one else can send, read or run it', async () => {
     const { as, open, send, state, waiting } = await seed()
     await open()
