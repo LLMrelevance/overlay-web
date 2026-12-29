@@ -89,8 +89,9 @@ export function ConnectCard({ serviceName, slug, href, description, connected = 
     prepareOwn?.(serviceName, slug)
     if (prepare !== prepareOwn) prepare?.(serviceName, slug)
   }, [prepare, prepareOwn, serviceName, slug])
-  const linkExpired = useLinkExpired(useReplyTime()) && Boolean(href)
   const canConnect = Boolean(connect && (account.canConnect?.(serviceName, slug) ?? true))
+  // Connecting for the workspace makes its own link, so an old reply still says who will share the account.
+  const linkExpired = useLinkExpired(useReplyTime()) && Boolean(href) && !(workspace && canConnect)
   const state: ConnectState = (connected && !workspace) || account.isConnected?.(serviceName, slug) ? 'connected'
     : account.connectProgress?.(serviceName, slug) ?? (linkExpired ? 'expired' : 'idle')
   const about = workspace ? workspaceDescription(actions.isConnected?.(serviceName, slug) ?? false) : description
