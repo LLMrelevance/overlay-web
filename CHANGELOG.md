@@ -7,6 +7,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 - Settings → Memories is new: paste everything another AI knows about you, or add files, at any length, and Overlay splits, sorts and saves it in the background. You no longer pick a type or importance, and "too many chunks" is gone.
 - Settings → Import shows each tool on your computer closed, with one tick for everything in it. The desktop app no longer tells you to get the app; an older version offers its update instead.
 - Messages, such as the one with Undo after a delete, now appear above open windows and can be clicked there.
+- The Mac download button now gives the same version the download page shows. For about 20 minutes after a desktop release, it could still download the previous one.
 - Overlay Desktop 0.16.0 bundles Agent Host 0.16.0, so agents in threads on your computer can type into pages in your own Chrome after asking you. It also brings the desktop part of importing old chats from Codex and Claude Code.
 - Agent Host 0.16.0 lets agents in threads on your computer type into pages in your own Chrome. It asks you before typing and before clicks that need confirming, unless the thread has full access. It is ready for the Desktop release that bundles it.
 - The self-hosting docs now have Google Cloud and Azure install guides next to AWS, covering the Convex backend, database, Redis, storage and secrets on each cloud. The AWS guide now says plainly that users' browsers must reach the Convex backend.
