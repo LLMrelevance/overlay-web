@@ -4,6 +4,8 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- You can continue a synced thread on your own computer from any browser: when Overlay is open there, choose Continue on your computer, and it runs there while you type here. Continue in the cloud is still offered.
+- Settings → Computers and the Runs on menu show each of your computers once, with Chrome inside it, and you can remove a computer or its Chrome. A computer you already connected no longer shows as offline just because the app was last connected to another workspace. Deleting a computer or archiving an agent asks in Overlay's own dialog instead of the browser's.
 - Settings → Memories is new: paste everything another AI knows about you, or add files, at any length, and Overlay splits, sorts and saves it in the background. You no longer pick a type or importance, and "too many chunks" is gone.
 - Settings → Import shows each tool on your computer closed, with one tick for everything in it. The desktop app no longer tells you to get the app; an older version offers its update instead.
 - Messages, such as the one with Undo after a delete, now appear above open windows and can be clicked there.
