@@ -7,7 +7,7 @@
     "src/features/chat/components/private-threads/usePrivateThreadSwitch.ts"
   ],
   "agentEnvironments.mirrorToFiles": [
-    "src/features/chat/components/private-threads/useLocalThreadSync.ts"
+    "src/features/chat/components/private-threads/local-thread-upload.ts"
   ],
   "agents.archive": [
     "src/features/agents/components/use-agent-editor-actions.ts"

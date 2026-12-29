@@ -1,3 +1,5 @@
+import { replaceEarlierConnections, revokeEnvironment } from '../lib/connectedComputers'
+import { grantRoots } from '../../src/shared/agents/your-computers'
 import { v } from 'convex/values'
 import { AGENT_ENVIRONMENT_CREDENTIAL_METHODS } from '@overlay/workspace-contracts'
 import { mutation, query, type MutationCtx } from '../_generated/server'
@@ -68,6 +70,11 @@ function assertFilesystemGrant(grant: { mode: 'selected_roots'; roots: string[] 
     if (!absolute || root.length > 1_024 || root.includes('\0') || root.includes('\n') || seen.has(root)) throw new Error('AGENT_FILESYSTEM_ROOTS_INVALID')
     seen.add(root)
   }
+}
+/** Folders its owner approved on this computer before it connected again stay approved. */
+function withEarlierRoots<Grant extends { mode: string; roots?: string[] }>(grant: Grant, earlier: unknown): Grant {
+  if (grant.mode !== 'selected_roots') return grant
+  return { ...grant, roots: [...new Set([...(grant.roots ?? []), ...grantRoots(earlier)])].slice(0, 100) }
 }
 function assertCredentialClaims(credential: { audience: string; methods: string[]; tokenHash: string; tokenNonce: string; expiresAt: number; createdAt: number }, now: number) {
   assertHash(credential.tokenHash, 'AGENT_CREDENTIAL_TOKEN_HASH_INVALID')
@@ -206,7 +213,8 @@ export const approveEnvironmentByServer = mutation({
     // Whoever approves an environment becomes the only person who can use it. A browser holds its owner's sign-ins, so
     // only the person who started connecting it may approve it, whatever their role.
     if (environment.kind === 'browser' && enrollment.createdByUserId !== args.approvedByUserId) return null
-    const updates = { status: 'offline', filesystemGrant: args.filesystemGrant, approvedByUserId: args.approvedByUserId, approvedAt: args.now, updatedAt: args.now }
+    const earlier = await replaceEarlierConnections(ctx, environment, args.approvedByUserId, args.now)
+    const updates = { status: 'offline', filesystemGrant: withEarlierRoots(args.filesystemGrant, earlier.grant), ...(earlier.pausedAt !== undefined ? { pausedAt: earlier.pausedAt } : {}), ...(earlier.automationAgentIds ? { automationAgentIds: earlier.automationAgentIds } : {}), approvedByUserId: args.approvedByUserId, approvedAt: args.now, updatedAt: args.now }
     await ctx.db.patch(environment._id, updates)
     await ctx.db.patch(enrollment._id, { status: 'approved', approvedAt: args.now, updatedAt: args.now })
     return { ...toEnvironment(environment), ...updates }
@@ -336,13 +344,7 @@ export const revokeEnvironmentAccessByServer = mutation({
     const environment = await ctx.db.query('agentEnvironments').withIndex('by_environmentId', q => q.eq('environmentId', args.environmentId)).unique()
     if (!environment || environment.workspaceId !== args.workspaceId) return false
     if (environment.status === 'revoked') return true
-    await ctx.db.patch(environment._id, { status: 'revoked', revokedAt: args.now, updatedAt: args.now })
-    const [credentials, leases] = await Promise.all([
-      ctx.db.query('agentEnvironmentCredentials').withIndex('by_environmentId_expiresAt', q => q.eq('environmentId', args.environmentId)).take(1_000),
-      ctx.db.query('agentSandboxLeases').withIndex('by_workspaceId_environmentId', q => q.eq('workspaceId', args.workspaceId).eq('environmentId', args.environmentId)).take(1_000),
-    ])
-    for (const credential of credentials) if (!credential.revokedAt) await ctx.db.patch(credential._id, { revokedAt: args.now })
-    for (const lease of leases) if (!['released', 'cleanup_failed'].includes(lease.status)) await ctx.db.patch(lease._id, { status: 'stopping', reservedUntil: args.now, cleanupAfter: args.now, updatedAt: args.now })
+    await revokeEnvironment(ctx, environment, args.now)
     return true
   },
 })

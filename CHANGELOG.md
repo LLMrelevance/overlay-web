@@ -4,7 +4,8 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
-- The daily security check of the packages Overlay ships passes again: the libraries that unpack archives, read HTML and draw diagrams move to versions without the known flaws, and the expired exception is gone.
+- You can continue a synced thread on your own computer from any browser: when Overlay is open there, choose Continue on your computer, and it runs there while you type here. Continue in the cloud is still offered.
+- Settings → Computers and the Runs on menu show each of your computers once, with Chrome inside it, and you can remove a computer or its Chrome. A computer you already connected no longer shows as offline just because the app was last connected to another workspace. Deleting a computer or archiving an agent asks in Overlay's own dialog instead of the browser's.
 - Settings → Memories is new: paste everything another AI knows about you, or add files, at any length, and Overlay splits, sorts and saves it in the background. You no longer pick a type or importance, and "too many chunks" is gone.
 - Settings → Import shows each tool on your computer closed, with one tick for everything in it. The desktop app no longer tells you to get the app; an older version offers its update instead.
 - Messages, such as the one with Undo after a delete, now appear above open windows and can be clicked there.
@@ -15,6 +16,7 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 - Agents in threads on your computer can now use your own Chrome through the Overlay extension, as cloud threads can. If the extension isn't connected, they say what to turn on instead of opening another browser or taking over your screen. Typing and confirmed clicks need the next Overlay Desktop release, which asks you first.
 - The setup tour now shows the same narrow sidebar as the app, naming each place in a tooltip beside its icon and listing Files, Extensions and Automations in the More menu. In dark mode, setup's Connect and Allow buttons now stand out from their rows.
 - Agent threads work the same in the cloud and on your computer: replies on this computer can now be retried, deleted, replied to and branched, a message with no reply has Try again, and folders from Overlay Files are in the folder menu. After a move, the cloud part of the thread keeps its steps, images and times.
+- The daily security check of the packages Overlay ships passes again: the libraries that unpack archives, read HTML and draw diagrams move to versions without the known flaws, and the expired exception is gone.
 - Threads moved to your computer no longer stop with "The model call was not valid: a message has an unsupported part" after Claude replies. Threads that already stopped work again.
 - With Sync on, changing a thread's folder no longer mixes the new folder into the last one's copy in Files, and turns you delete also leave the synced copy.
 - Stripe promotion codes now work on Personal and Teams plans: a plan that is partly or fully discounted turns on with its full monthly credit. Before, a discounted plan was charged but never turned on.
