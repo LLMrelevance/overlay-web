@@ -80,7 +80,7 @@ function CopyView({ workspaceId, copy, agent, agentPanel, panel }: {
   const remote = useRemoteThread({ workspaceId, copyId: copy.copyId, saved: messages, complete: status === 'Exhausted' })
   const { continuing: onComputer, running } = remote
   const transcript = useMemo(() => ({ messages: privateTranscript(remote.messages, running), room: null, privateThread: null }), [remote.messages, running])
-  const computer = copy.computerName ?? 'Your computer'
+  const computer = copy.computerName ?? UNNAMED_COMPUTER
   // Continuing needs the end of the thread.
   useEffect(() => {
     if (onComputer && status === 'CanLoadMore') loadMore(PAGE)
@@ -135,7 +135,7 @@ function CopyView({ workspaceId, copy, agent, agentPanel, panel }: {
                       : null}
                     {remote.error && remote.draft.text
                       ? <p role="alert" className="text-center text-sm text-destructive">{remote.error} Your message is kept for when you continue.</p> : null}
-                    {remote.lost ? <MoveStatus text={`Stopped because ${computer} isn’t available`} /> : null}
+                    {remote.lost ? <MoveStatus text={`Stopped because ${midSentence(computer)} isn’t available`} /> : null}
                   </div>
                 </div>
                 <ContinueBar computer={computer} availability={remote.availability} starting={continuing}
@@ -149,12 +149,15 @@ function CopyView({ workspaceId, copy, agent, agentPanel, panel }: {
   )
 }
 
+const UNNAMED_COMPUTER = 'Your computer'
+const midSentence = (computer: string) => computer === UNNAMED_COMPUTER ? 'your computer' : computer
+
 const BAR_TEXT: Record<RemoteAvailability, (computer: string) => [title: string, note: string]> = {
-  online: (computer) => [`This thread runs on ${computer}`, 'Continue it from here, or start a cloud copy.'],
+  online: (computer) => [`This thread runs on ${midSentence(computer)}`, 'Continue it from here, or start a cloud copy.'],
   offline: (computer) => [`${computer} is offline`, 'Open Overlay on it to continue there, or continue in the cloud.'],
   off: (computer) => [`${computer} is off for agents`, 'Turn it on in Settings, or continue in the cloud.'],
   removed: () => ['This computer was removed', 'Connect it again in Overlay on it, or continue in the cloud.'],
-  unknown: (computer) => [`This thread runs on ${computer}`, 'Open Overlay there to continue it, or continue it here in a new cloud thread.'],
+  unknown: (computer) => [`This thread runs on ${midSentence(computer)}`, 'Open Overlay there to continue it, or continue it here in a new cloud thread.'],
 }
 
 /** Under a synced thread that isn't being continued here: where it runs, and the ways to go on. */

@@ -66,6 +66,19 @@ describe('your computers', () => {
     expect((await row('mac-bob'))!.status).toBe('online')
   })
 
+  test('a computer can still check in after it reports open, and so can the Chrome matched to it', async () => {
+    const { convex, as, open } = await seed()
+    await open([mark('a')])
+    await as('alice').mutation(fn('agents/computers:matchBrowser', 'mutation'), { workspaceId, environmentId: 'chrome-alice', threadMarks: [mark('a')] })
+    await convex.run(async ctx => {
+      for (const row of await ctx.db.query('agentEnvironments').collect()) await ctx.db.patch(row._id, { replacedByEnvironmentId: 'other' })
+    })
+    for (const id of ['mac-alice', 'chrome-alice']) {
+      const found = await convex.query(fn('agents/environmentControlPlane:findEnvironmentCredentialByServer', 'query'), { serverSecret: secret, tokenHash: `hash-${id}` })
+      expect((found as unknown as { environment: { id: string } }).environment.id).toBe(id)
+    }
+  })
+
   test('Chrome is matched only to its owner’s computer with the same threads', async () => {
     const { as, row, open } = await seed()
     const match = (who: string, marks: string[], environmentId = 'chrome-alice') => as(who)
@@ -110,6 +123,43 @@ describe('your computers', () => {
     expect((await state()).computer).toMatchObject({ removed: false, off: true })
     expect(await as('alice').query(fn('agents/localThreadCopies:forThread', 'query'), { workspaceId, localThreadId: 'private_abcdefgh' }))
       .toMatchObject({ copyId, computerName: 'mac-alice' })
+  })
+})
+
+describe('connecting again', () => {
+  async function connectAgain(old: Array<Record<string, unknown>>) {
+    const { convex, state, row } = await seed()
+    const now = Date.now()
+    await convex.run(async ctx => {
+      const first = await ctx.db.query('agentEnvironments').withIndex('by_environmentId', q => q.eq('environmentId', 'mac-alice')).unique()
+      const { _id, _creationTime, ...copy } = first!
+      void _creationTime
+      for (const [index, change] of old.entries()) {
+        if (index === 0) await ctx.db.patch(_id, change)
+        else await ctx.db.insert('agentEnvironments', { ...copy, environmentId: `mac-alice-old-${index}`, ...change } as never)
+      }
+      await ctx.db.insert('agentEnvironments', { environmentId: 'mac-new', workspaceId, kind: 'local', name: 'mac-alice', status: 'pending', publicKey: 'key-alice-local', capabilities: {}, createdAt: now, updatedAt: now })
+      await ctx.db.insert('agentEnrollmentSessions', { enrollmentSessionId: 'session-new', workspaceId, createdByUserId: 'alice', codeHash: 'x', verificationPhrase: 'x', status: 'redeemed', environmentId: 'mac-new', expiresAt: now + 60_000, createdAt: now, updatedAt: now })
+    })
+    await convex.mutation(fn('agents/environmentControlPlane:approveEnvironmentByServer', 'mutation'), {
+      serverSecret: secret, workspaceId, environmentId: 'mac-new', approvedByUserId: 'alice', filesystemGrant: { mode: 'selected_roots', roots: ['/Users/alice/Overlay Files'] }, now,
+    })
+    return { state, connected: (await row('mac-new'))! }
+  }
+  const folders = (...names: string[]) => ({ filesystemGrant: { mode: 'selected_roots', roots: ['/Users/alice/Overlay Files', ...names] } })
+
+  test('keeps the folders and automations of every old entry it replaces', async () => {
+    const { connected } = await connectAgain([{ ...folders('/a'), automationAgentIds: ['one'] }, { ...folders('/b'), automationAgentIds: ['two'] }, folders()])
+    expect(new Set((connected.filesystemGrant as { roots: string[] }).roots)).toEqual(new Set(['/Users/alice/Overlay Files', '/a', '/b']))
+    expect(connected.automationAgentIds?.sort()).toEqual(['one', 'two'])
+  })
+
+  test('takes over an entry removed to make room at the limit, but never one its owner removed', async () => {
+    const limited = await connectAgain([{ ...folders('/a'), status: 'revoked', revokedAt: Date.now() - 500 }])
+    expect((limited.connected.filesystemGrant as { roots: string[] }).roots).toContain('/a')
+    expect((await limited.state()).computer.removed).toBe(false)
+    const removed = await connectAgain([{ ...folders('/a'), status: 'revoked', revokedAt: Date.now() - 60_000 }])
+    expect((removed.connected.filesystemGrant as { roots: string[] }).roots).not.toContain('/a')
   })
 })
 

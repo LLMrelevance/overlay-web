@@ -142,8 +142,8 @@ workspace. People see one entry.
 - **Grouping.** `groupComputers` joins a person's rows with the same name, system and work folder; the online one leads.
   Settings and the Runs on menu both use it, and the switch and remove act on every row in the group. Two Macs with the
   same name and the same user folder would show as one; naming them apart in System Settings fixes it.
-- **The same app connecting again replaces its old row** (same device key, owner and workspace), keeping its off switch,
-  automations and folders. `replacedByEnvironmentId` leads threads that name the old row to the new one.
+- **The same app connecting again replaces its old row** (same device key, owner and workspace), keeping the off switch,
+  automations and folders of every row it replaces, including one revoked moments before to make room at the computer limit. `replacedByEnvironmentId` leads threads that name the old row to the new one.
 - **The connection follows the person.** The app holds one connection, to one workspace, so a computer looked offline in
   every other. `ThisComputerLink` moves it to the workspace on screen after five seconds there with the window focused, if this
   computer was connected there before, is on and wasn't removed, and `canMoveConnection` finds no work in progress. A

@@ -4,7 +4,7 @@ import type { AgentEnvironmentResource } from '@overlay/api-client'
 import { shouldMoveConnection, threadMarks } from './this-computer-link'
 
 const WORK = '/Users/sam/Overlay Files'
-const status = { environmentId: 'elsewhere', keepAvailable: true, computerName: 'MacBook Pro', workFolder: WORK }
+const status = { environmentId: 'elsewhere', hostState: 'running', keepAvailable: true, computerName: 'MacBook Pro', workFolder: WORK }
 const row = (overrides: Partial<AgentEnvironmentResource> = {}) => ({
   id: 'here', workspaceId: 'ws', kind: 'local', name: 'MacBook Pro', status: 'offline', platform: 'darwin 27.2.0', approvedByUserId: 'sam',
   filesystemGrant: { mode: 'selected_roots', roots: [WORK] }, ...overrides,
@@ -27,8 +27,12 @@ test('it stays put where it was never connected, is off, was removed, or belongs
 })
 
 test('it stays put when its owner stopped it or never connected it', () => {
-  assert.equal(moves([row()], { keepAvailable: false }), false)
+  assert.equal(moves([row()], { keepAvailable: false, hostState: 'idle' }), false)
   assert.equal(moves([row()], { environmentId: null }), false)
+})
+
+test('it comes back after signing out and in, which clears the setting while the host still serves', () => {
+  assert.equal(moves([row()], { keepAvailable: false }), true)
 })
 
 test('marks depend on the person and never show the thread', async () => {
