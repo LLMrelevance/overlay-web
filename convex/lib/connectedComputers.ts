@@ -1,11 +1,15 @@
 import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import type { ThreadWork } from '../../src/shared/agents/thread-work'
+import { grantRoots } from '../../src/shared/agents/your-computers'
 
 type Environment = Doc<'agentEnvironments'>
 
 /** How many earlier connections of one app are kept, so threads that name them still find the computer. */
 const KEPT_REPLACED = 20
+
+/** At the computer limit, the server revokes an old entry just before it starts the new connection. */
+const REPLACED_AT_LIMIT_MS = 10_000
 
 export const isRemoved = (environment: Environment) => environment.revokedAt !== undefined || environment.status === 'revoked'
 
@@ -53,14 +57,17 @@ export async function revokeEnvironment(ctx: MutationCtx, environment: Environme
 
 /**
  * The same app (one device key) connected again in this workspace, so its last connection is over. The new row takes
- * its place and keeps what its owner chose for it: off, which automations may use it, and its folders.
+ * its place and keeps what its owner chose on every one it replaces, which Settings showed as one computer: off, which
+ * automations may use it, and its folders.
  */
-export async function replaceEarlierConnections(ctx: MutationCtx, environment: Environment, ownerId: string, now: number) {
-  if (environment.kind !== 'local' || !environment.publicKey) return {}
+export async function replaceEarlierConnections(ctx: MutationCtx, environment: Environment, ownerId: string, enrolledAt: number, now: number): Promise<{ pausedAt?: number; automationAgentIds?: string[]; roots: string[] }> {
+  if (environment.kind !== 'local' || !environment.publicKey) return { roots: [] }
   const rows = await ctx.db.query('agentEnvironments').withIndex('by_workspaceId', q => q.eq('workspaceId', environment.workspaceId)).order('desc').take(200)
   const same = rows.filter(row => row._id !== environment._id && row.kind === 'local' && row.approvedByUserId === ownerId
     && row.publicKey === environment.publicKey)
-  const active = same.filter(row => !isRemoved(row) && row.status !== 'pending')
+  const madeRoom = (row: Environment) => row.replacedByEnvironmentId === undefined && row.revokedAt !== undefined
+    && row.revokedAt <= enrolledAt && row.revokedAt > enrolledAt - REPLACED_AT_LIMIT_MS
+  const active = same.filter(row => row.status !== 'pending' && (!isRemoved(row) || madeRoom(row)))
   const ids = new Set(active.map(row => row.environmentId))
   for (const row of active) await revokeEnvironment(ctx, row, now, environment.environmentId)
   const replaced = same.filter(row => row.replacedByEnvironmentId !== undefined)
@@ -73,6 +80,10 @@ export async function replaceEarlierConnections(ctx: MutationCtx, environment: E
       await ctx.db.patch(row._id, { computerEnvironmentId: environment.environmentId })
     }
   }
-  const last = [...active].sort((a, b) => (b.lastSeenAt ?? b.createdAt) - (a.lastSeenAt ?? a.createdAt))[0]
-  return last ? { pausedAt: last.pausedAt, automationAgentIds: last.automationAgentIds, grant: last.filesystemGrant as unknown } : {}
+  const automationAgentIds = [...new Set(active.flatMap(row => row.automationAgentIds ?? []))]
+  return {
+    pausedAt: active.find(row => row.pausedAt !== undefined)?.pausedAt,
+    ...(automationAgentIds.length ? { automationAgentIds } : {}),
+    roots: active.flatMap(row => grantRoots(row.filesystemGrant)),
+  }
 }
