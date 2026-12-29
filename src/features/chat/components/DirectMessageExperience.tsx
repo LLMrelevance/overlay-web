@@ -46,6 +46,8 @@ import {
 import type { NativeThreadSafety } from './chat/useNativeThreadSafety'
 import { ThreadWorkFooter } from './thread-work/ThreadWorkFooter'
 import { useThreadWork } from './thread-work/useThreadWork'
+import { RoomConnectorActions } from './chat/ConnectorActionsProvider'
+import { isSharedRoom } from '@/shared/agents/room-access'
 import { useThreadSwitchReady } from '@/components/desktop/ThreadSwitchBoundary'
 import { usePrivateThreadSwitch } from './private-threads/usePrivateThreadSwitch'
 import { MovedAwayOr, useMoveToComputer, useThreadMoves } from './thread-work/useThreadMoves'
@@ -220,6 +222,18 @@ function GuidedPendingMessage({
   )
 }
 
+/** Whether agents here use only the workspace's accounts, as the server decides it (`conversationAudienceIsShared`). */
+function roomIsShared(
+  conversationType: 'dm' | 'channel',
+  { collab, roster, transcript }: Pick<ReturnType<typeof useDirectMessageRoom>, 'collab' | 'roster' | 'transcript'>,
+) {
+  return collab.audience?.kind === 'workspace' || Boolean(transcript.surfacePlatform) || isSharedRoom({
+    conversationType,
+    channelVisibility: collab.channel?.visibility,
+    humanParticipants: roster.participants.filter((participant) => participant.principalType === 'human').length,
+  })
+}
+
 function agentFollowUp(vm: ReturnType<typeof useDirectMessageRoom>['vm'], guided: boolean, responding: boolean) {
   return !guided && vm.soloAgentParticipant && !responding ? completedReply(vm.mainMessages.at(-1)) : undefined
 }
@@ -386,6 +400,7 @@ export function DirectMessageExperience({
         conversationId={conversationId} ctx={messageCtx} onOpenMessage={room.navigation.jumpToMessage} />
       <AgentAssignmentsProvider workspaceId={activeWorkspaceId} conversationId={conversationId}>
       <RoomTranscriptProvider value={panelTranscript}>
+      <RoomConnectorActions shared={roomIsShared(conversationType, room)}>
       <AppScreenShell
         contentClassName="flex min-h-0"
         rightPanel={rightPanel}
@@ -478,6 +493,7 @@ export function DirectMessageExperience({
           </AppScreenBody>
         </div>
       </AppScreenShell>
+      </RoomConnectorActions>
       </RoomTranscriptProvider>
       </AgentAssignmentsProvider>
 

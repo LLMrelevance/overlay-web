@@ -51,7 +51,8 @@ rises from the composer (`just-sent.ts` in `@overlay/chat-react`), the words of 
 (`useWordFade` in `@overlay/chat-react`), and the selected row's background slides to the next one
 (`SelectionGlide`). Search and the command menu open at once. Nothing moves with reduced motion.
 
-The word fade colors text ranges with the CSS Custom Highlight API. Never wrap streaming words in elements (Streamdown's
+The word fade colors text ranges with the CSS Custom Highlight API. Its colors come from `--foreground`, never
+`currentColor`, which Chrome reads as black there. Never wrap streaming words in elements (Streamdown's
 `animated` does): text can't be selected while the reply streams, and the selection is lost when it ends.
 
 A live reply shows one thing at a time (`useReplyPace` in `@overlay/chat-react`). Text finishes before the step after it
@@ -998,7 +999,8 @@ is open, then Connected; a refused sign-in says so, and ten minutes after the re
 offers a new one. A reply shows each app once (`oneConnectCardPerApp`): the last offer stays, a tool card wins over a
 link, and a link inside a sentence keeps its words with the card under them. `ConnectorActionsProvider` in the app shell
 gives every surface the same logos and state, looked up only when a card is on screen. An app Overlay does not know keeps
-the agent's link.
+the agent's link. In a thread others can read, agents use only the workspace's accounts, so the card checks and connects
+those instead of the person's own (`RoomConnectorActions`), and says that everyone in the workspace can use the account.
 A connector mentioned in the composer or a sent message keeps its own logo. Inline provider
 marks use monochrome foreground paths; discard filled export backgrounds.
 

@@ -4,6 +4,8 @@ User-visible and operational changes that reach `main`. Add one or two plain sen
 
 ## Unreleased
 
+- In dark mode, the words of a reply now fade in from the background, as they do in light mode. They used to appear in black first and then turn white.
+- In a thread others can read, an agent's connect card now shows and connects the workspace's account, the only one agents use there. It used to say Connected because your own account was, while the agent said the app wasn't connected.
 - You can continue a synced thread on your own computer from any browser: when Overlay is open there, choose Continue on your computer, and it runs there while you type here. Continue in the cloud is still offered.
 - Settings → Computers and the Runs on menu show each of your computers once, with Chrome inside it, and you can remove a computer or its Chrome. A computer you already connected no longer shows as offline just because the app was last connected to another workspace. A connected computer also stays online after its app reports that it is open; before, its check-ins were refused from then on. Deleting a computer or archiving an agent asks in Overlay's own dialog instead of the browser's.
 - Settings → Memories is new: paste everything another AI knows about you, or add files, at any length, and Overlay splits, sorts and saves it in the background. You no longer pick a type or importance, and "too many chunks" is gone.
