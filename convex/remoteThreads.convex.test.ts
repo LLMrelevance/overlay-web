@@ -66,6 +66,19 @@ describe('your computers', () => {
     expect((await row('mac-bob'))!.status).toBe('online')
   })
 
+  test('a computer can still check in after it reports open, and so can the Chrome matched to it', async () => {
+    const { convex, as, open } = await seed()
+    await open([mark('a')])
+    await as('alice').mutation(fn('agents/computers:matchBrowser', 'mutation'), { workspaceId, environmentId: 'chrome-alice', threadMarks: [mark('a')] })
+    await convex.run(async ctx => {
+      for (const row of await ctx.db.query('agentEnvironments').collect()) await ctx.db.patch(row._id, { replacedByEnvironmentId: 'other' })
+    })
+    for (const id of ['mac-alice', 'chrome-alice']) {
+      const found = await convex.query(fn('agents/environmentControlPlane:findEnvironmentCredentialByServer', 'query'), { serverSecret: secret, tokenHash: `hash-${id}` })
+      expect((found as unknown as { environment: { id: string } }).environment.id).toBe(id)
+    }
+  })
+
   test('Chrome is matched only to its owner’s computer with the same threads', async () => {
     const { as, row, open } = await seed()
     const match = (who: string, marks: string[], environmentId = 'chrome-alice') => as(who)

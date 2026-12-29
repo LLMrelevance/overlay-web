@@ -3,6 +3,7 @@ import { v } from 'convex/values'
 import { AGENT_ENVIRONMENT_CREDENTIAL_METHODS } from '@overlay/workspace-contracts'
 import { mutation, query, type MutationCtx } from '../_generated/server'
 import { requireServerSecret } from '../lib/auth'
+import schema from '../schema'
 
 const MAX_ENROLLMENT_LIFETIME_MS = 15 * 60 * 1000
 const MAX_CREDENTIAL_LIFETIME_MS = 15 * 60 * 1000
@@ -30,11 +31,8 @@ const credentialInput = v.object({
   audience: v.string(), methods: v.array(v.string()), tokenNonce: v.string(), expiresAt: v.number(),
   revokedAt: v.optional(v.number()), createdAt: v.number(),
 })
-const environmentResult = v.object({
-  ...environmentInput.omit('now').fields, environmentId: v.string(),
-  filesystemGrant: v.optional(v.any()), createdAt: v.number(), updatedAt: v.number(),
-  pausedAt: v.optional(v.number()), automationAgentIds: v.optional(v.array(v.string())),
-})
+/** Built from the table: a column missing here would refuse every request from a computer that has it. */
+const environmentResult = v.object({ ...schema.tables.agentEnvironments.validator.fields, id: v.string() })
 
 function clean<T extends Record<string, unknown>>(row: T) {
   const copy = { ...row }
